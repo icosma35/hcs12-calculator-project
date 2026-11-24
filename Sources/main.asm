@@ -372,38 +372,41 @@ SUB_STORE:
             RTS
 
 ;====================================================
-; MULTIPLICATION
+; MULTIPLICATION. Purpose of this subroutine is to multiply two two-digit numbers together.
+;Inputs: num1 and num2. Outputs: 16 bit stored in results.
 ;====================================================
 
 MUL_NUM:
-            CLR  NEGATIVE_FLAG
+            CLR  NEGATIVE_FLAG ;clear negative flag
 
-            LDAA NUM1
-            LDAB NUM2
-            MUL
+            LDAA NUM1 ;load a with num1
+            LDAB NUM2 ;load b with num2
+            MUL ;multiply both num1 and num2
 
-            STD  RESULT
+            STD  RESULT ;store product in result
             RTS
 
 ;====================================================
-; DIVISION
+; DIVISION purpose of this subroutine is to divide num1 with num2 and store both quotient and remainder.
+; Inputs: both num1 and num2 (num2 cannot be zero).
+; Output: Quotient stored in quotient and result. Remainder stored in REMAINDER. 
 ;====================================================
 
 DIV_NUM:
-            CLR  NEGATIVE_FLAG
+            CLR  NEGATIVE_FLAG; clear negative flag
 
-            LDX  #0
-            LDAB NUM1
+            LDX  #0; load x with zero
+            LDAB NUM2; load b with num2
             ABX
 
-            CLRA
-            LDAB NUM2
-            IDIV
+            CLRA; clear A
+            LDAB NUM1; load b with num1
+            IDIV; Divide D and X 
 
-            STAB REMAINDER
+            STAB REMAINDER; store b in remainder
 
             TFR  X,D
-            STAB QUOTIENT
+            STAB QUOTIENT; store b in quotient
             STD  RESULT
             RTS
 
