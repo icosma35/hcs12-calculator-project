@@ -29,464 +29,464 @@ Freescale HC12-Assembler
  8690   22                      ;----------------------------------------------------
  8691   23                                  ORG RAMStart
  8692   24                      
- 8693   25  a001000             NUM1          DS.B 1    ; First number (00-99)
- 8694   26  a001001             NUM2          DS.B 1    ; Second number (00-99)
- 8695   27  a001002             OPERATION     DS.B 1    ; Selected operation
- 8696   28  a001003             RESULT        DS.W 1    ; 16-bit result
- 8697   29  a001005             QUOTIENT      DS.B 1    ; Division quotient
- 8698   30  a001006             REMAINDER     DS.B 1    ; Division remainder
- 8699   31                      
- 8700   32  a001007             TENS1         DS.B 1    ; Tens digit of NUM1
- 8701   33  a001008             ONES1         DS.B 1    ; Ones digit of NUM1
- 8702   34  a001009             TENS2         DS.B 1    ; Tens digit of NUM2
- 8703   35  a00100A             ONES2         DS.B 1    ; Ones digit of NUM2
- 8704   36                      
- 8705   37  a00100B             NEGATIVE_FLAG DS.B 1    ; Negative result indicator
- 8706   38  a00100C             TEMP_RESULT   DS.W 1    ; Temporary result
- 8707   39  a00100E             DIGIT_COUNT   DS.B 1    ; Number of digits to print
- 8708   40                      
- 8709   41                                  INCLUDE 'utilities.inc'
- 8825   42                                  INCLUDE 'LCD.inc'
- 9167   43                      
- 9168   44                      ;----------------------------------------------------
- 9169   45                      ; Code Section (ROM)
- 9170   46                      ;----------------------------------------------------
- 9171   47                                  ORG ROMStart
- 9172   48                      
- 9173   49                      Entry:
- 9174   50                      _Startup:
- 9175   51                      
- 9176   52          0000 0000    ifdef _HCS12_SERIALMON
- 9183   59                       endif
- 9184   60                      
- 9185   61  a002000 0621 7B                 JMP MAIN
- 9186   62                      
- 9187   63                      ;====================================================
- 9188   64                      ; PROMPTS AND MESSAGES
- 9189   65                      ;====================================================
+ 8693   25  a001000             NUM1          DS.W 1    ; First number (00-99)
+ 8694   26  a001002             NUM2          DS.W 1    ; Second number (00-99)
+ 8695   27  a001004             OPERATION     DS.B 1    ; Selected operation
+ 8696   28  a001005             RESULT        DS.W 1    ; 16-bit result
+ 8697   29  a001007             QUOTIENT      DS.W 1    ; Division quotient
+ 8698   30  a001009             REMAINDER     DS.W 1    ; Division remainder
+ 8699   31  a00100B             MUL_RESULT    DS.W 2    ; 32-bit multiplication result
+ 8700   32  a00100F             MUL_WORK      DS.W 2    ; Temporary 32-bit conversion value
+ 8701   33  a001013             MUL_REMAINDER DS.B 1    ; Remainder during decimal conversion
+ 8702   34                      
+ 8703   35  a001014             HUNDREDS1     DS.B 1
+ 8704   36  a001015             TENS1         DS.B 1
+ 8705   37  a001016             ONES1         DS.B 1
+ 8706   38                      
+ 8707   39  a001017             HUNDREDS2     DS.B 1
+ 8708   40  a001018             TENS2         DS.B 1
+ 8709   41  a001019             ONES2         DS.B 1
+ 8710   42                      
+ 8711   43  a00101A             NEGATIVE_FLAG DS.B 1    ; Negative result indicator
+ 8712   44  a00101B             TEMP_RESULT   DS.W 1    ; Temporary result
+ 8713   45  a00101D             DIGIT_COUNT   DS.B 1    ; Number of digits to print
+ 8714   46                      
+ 8715   47                                  INCLUDE 'utilities.inc'
+ 8831   48                                  INCLUDE 'LCD.inc'
+ 9173   49                      
+ 9174   50                      ;----------------------------------------------------
+ 9175   51                      ; Code Section (ROM)
+ 9176   52                      ;----------------------------------------------------
+ 9177   53                                  ORG ROMStart
+ 9178   54                      
+ 9179   55                      Entry:
+ 9180   56                      _Startup:
+ 9181   57                      
+ 9182   58          0000 0000    ifdef _HCS12_SERIALMON
+ 9189   65                       endif
  9190   66                      
- 9191   67                      NUM1_PROMPT:
- 9192   68  a002003 0D0A                    DC.B 13,10
- 9193   69  a002005 456E 7465               DC.B "Enter first number (00-99): ",0
+ 9191   67  a002000 0621 7F                 JMP MAIN
+ 9192   68                      
+ 9193   69                      ;====================================================
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
+ 9194   70                      ; PROMPTS AND MESSAGES
+ 9195   71                      ;====================================================
+ 9196   72                      
+ 9197   73                      NUM1_PROMPT:
+ 9198   74  a002003 0D0A                    DC.B 13,10
+ 9199   75  a002005 456E 7465               DC.B "Enter first number (000-999): ",0
              002009 7220 6669  
              00200D 7273 7420  
              002011 6E75 6D62  
              002015 6572 2028  
-             002019 3030 2D39  
-             00201D 3929 3A20  
-             002021 00         
- 9194   70                      
- 9195   71                      NUM2_PROMPT:
- 9196   72  a002022 0D0A                    DC.B 13,10
- 9197   73  a002024 456E 7465               DC.B "Enter second number (00-99): ",0
-             002028 7220 7365  
-             00202C 636F 6E64  
-             002030 206E 756D  
-             002034 6265 7220  
-             002038 2830 302D  
-             00203C 3939 293A  
-             002040 2000       
- 9198   74                      
- 9199   75                      MENU_MSG:
- 9200   76  a002042 0D0A                    DC.B 13,10
- 9201   77  a002044 3D3D 3D3D               DC.B "===== CALCULATOR =====",13,10
-             002048 3D20 4341  
-             00204C 4C43 554C  
-             002050 4154 4F52  
-             002054 203D 3D3D  
-             002058 3D3D 0D0A  
- 9202   78  a00205C 2B20 4164               DC.B "+ Addition",13,10
-             002060 6469 7469  
-             002064 6F6E 0D0A  
- 9203   79  a002068 2D20 5375               DC.B "- Subtraction",13,10
-             00206C 6274 7261  
-             002070 6374 696F  
-             002074 6E0D 0A    
- 9204   80  a002077 2A20 4D75               DC.B "* Multiplication",13,10
-             00207B 6C74 6970  
-             00207F 6C69 6361  
-             002083 7469 6F6E  
-             002087 0D0A       
- 9205   81  a002089 2F20 4469               DC.B "/ Division",13,10,0
-             00208D 7669 7369  
-             002091 6F6E 0D0A  
-             002095 00         
- 9206   82                      
- 9207   83                      CHOICE_PROMPT:
- 9208   84  a002096 4368 6F6F               DC.B "Choose an operation (+,-,*,/): ",0
-             00209A 7365 2061  
-             00209E 6E20 6F70  
-             0020A2 6572 6174  
-             0020A6 696F 6E20  
-             0020AA 282B 2C2D  
-             0020AE 2C2A 2C2F  
-             0020B2 293A 2000  
- 9209   85                      
- 9210   86                      INVALID_NUM_MSG:
- 9211   87  a0020B6 0D0A                    DC.B 13,10
- 9212   88  a0020B8 496E 7661               DC.B "Invalid number! Try again.",13,10,0
-             0020BC 6C69 6420  
-             0020C0 6E75 6D62  
-             0020C4 6572 2120  
-             0020C8 5472 7920  
-             0020CC 6167 6169  
-             0020D0 6E2E 0D0A  
-             0020D4 00         
+             002019 3030 302D  
+             00201D 3939 3929  
+             002021 3A20 00    
+ 9200   76                      
+ 9201   77                      NUM2_PROMPT:
+ 9202   78  a002024 0D0A                    DC.B 13,10
+ 9203   79  a002026 456E 7465               DC.B "Enter second number (000-999): ",0
+             00202A 7220 7365  
+             00202E 636F 6E64  
+             002032 206E 756D  
+             002036 6265 7220  
+             00203A 2830 3030  
+             00203E 2D39 3939  
+             002042 293A 2000  
+ 9204   80                      
+ 9205   81                      MENU_MSG:
+ 9206   82  a002046 0D0A                    DC.B 13,10
+ 9207   83  a002048 3D3D 3D3D               DC.B "===== CALCULATOR =====",13,10
+             00204C 3D20 4341  
+             002050 4C43 554C  
+             002054 4154 4F52  
+             002058 203D 3D3D  
+             00205C 3D3D 0D0A  
+ 9208   84  a002060 2B20 4164               DC.B "+ Addition",13,10
+             002064 6469 7469  
+             002068 6F6E 0D0A  
+ 9209   85  a00206C 2D20 5375               DC.B "- Subtraction",13,10
+             002070 6274 7261  
+             002074 6374 696F  
+             002078 6E0D 0A    
+ 9210   86  a00207B 2A20 4D75               DC.B "* Multiplication",13,10
+             00207F 6C74 6970  
+             002083 6C69 6361  
+             002087 7469 6F6E  
+             00208B 0D0A       
+ 9211   87  a00208D 2F20 4469               DC.B "/ Division",13,10,0
+             002091 7669 7369  
+             002095 6F6E 0D0A  
+             002099 00         
+ 9212   88                      
+ 9213   89                      CHOICE_PROMPT:
+ 9214   90  a00209A 4368 6F6F               DC.B "Choose an operation (+,-,*,/): ",0
+             00209E 7365 2061  
+             0020A2 6E20 6F70  
+             0020A6 6572 6174  
+             0020AA 696F 6E20  
+             0020AE 282B 2C2D  
+             0020B2 2C2A 2C2F  
+             0020B6 293A 2000  
+ 9215   91                      
+ 9216   92                      INVALID_NUM_MSG:
+ 9217   93  a0020BA 0D0A                    DC.B 13,10
+ 9218   94  a0020BC 496E 7661               DC.B "Invalid number! Try again.",13,10,0
+             0020C0 6C69 6420  
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9213   89                      
- 9214   90                      INVALID_OP_MSG:
- 9215   91  a0020D5 0D0A                    DC.B 13,10
- 9216   92  a0020D7 496E 7661               DC.B "Invalid operation! Try again.",13,10,0
-             0020DB 6C69 6420  
-             0020DF 6F70 6572  
-             0020E3 6174 696F  
-             0020E7 6E21 2054  
-             0020EB 7279 2061  
-             0020EF 6761 696E  
-             0020F3 2E0D 0A00  
- 9217   93                      
- 9218   94                      INVALID_REPEAT_MSG:
- 9219   95  a0020F7 0D0A                    DC.B 13,10
- 9220   96  a0020F9 506C 6561               DC.B "Please enter Y or N.",13,10,0
-             0020FD 7365 2065  
-             002101 6E74 6572  
-             002105 2059 206F  
-             002109 7220 4E2E  
-             00210D 0D0A 00    
- 9221   97                      
- 9222   98                      DIV_ZERO_MSG:
- 9223   99  a002110 0D0A                    DC.B 13,10
- 9224  100  a002112 4572 726F               DC.B "Error: Division by zero.",13,10,0
-             002116 723A 2044  
-             00211A 6976 6973  
-             00211E 696F 6E20  
-             002122 6279 207A  
-             002126 6572 6F2E  
-             00212A 0D0A 00    
- 9225  101                      
- 9226  102                      RESULT_MSG:
- 9227  103  a00212D 0D0A                    DC.B 13,10
- 9228  104  a00212F 5265 7375               DC.B "Result: ",0
-             002133 6C74 3A20  
-             002137 00         
- 9229  105                      
- 9230  106                      REMAINDER_MSG:
- 9231  107  a002138 2052 656D               DC.B " Remainder: ",0
-             00213C 6169 6E64  
-             002140 6572 3A20  
-             002144 00         
- 9232  108                      
- 9233  109                      REPEAT_PROMPT:
- 9234  110  a002145 0D0A                    DC.B 13,10
- 9235  111  a002147 416E 6F74               DC.B "Another calculation? (Y/N): ",0
-             00214B 6865 7220  
-             00214F 6361 6C63  
-             002153 756C 6174  
-             002157 696F 6E3F  
-             00215B 2028 592F  
-             00215F 4E29 3A20  
-             002163 00         
- 9236  112                      
- 9237  113                      EXIT_MSG:
- 9238  114  a002164 0D0A                    DC.B 13,10
- 9239  115  a002166 4361 6C63               DC.B "Calculator closed.",13,10,0
-             00216A 756C 6174  
-             00216E 6F72 2063  
-             002172 6C6F 7365  
-             002176 642E 0D0A  
-             00217A 00         
- 9240  116                      
- 9241  117                      ;====================================================
+             0020C4 6E75 6D62  
+             0020C8 6572 2120  
+             0020CC 5472 7920  
+             0020D0 6167 6169  
+             0020D4 6E2E 0D0A  
+             0020D8 00         
+ 9219   95                      
+ 9220   96                      INVALID_OP_MSG:
+ 9221   97  a0020D9 0D0A                    DC.B 13,10
+ 9222   98  a0020DB 496E 7661               DC.B "Invalid operation! Try again.",13,10,0
+             0020DF 6C69 6420  
+             0020E3 6F70 6572  
+             0020E7 6174 696F  
+             0020EB 6E21 2054  
+             0020EF 7279 2061  
+             0020F3 6761 696E  
+             0020F7 2E0D 0A00  
+ 9223   99                      
+ 9224  100                      INVALID_REPEAT_MSG:
+ 9225  101  a0020FB 0D0A                    DC.B 13,10
+ 9226  102  a0020FD 506C 6561               DC.B "Please enter Y or N.",13,10,0
+             002101 7365 2065  
+             002105 6E74 6572  
+             002109 2059 206F  
+             00210D 7220 4E2E  
+             002111 0D0A 00    
+ 9227  103                      
+ 9228  104                      DIV_ZERO_MSG:
+ 9229  105  a002114 0D0A                    DC.B 13,10
+ 9230  106  a002116 4572 726F               DC.B "Error: Division by zero.",13,10,0
+             00211A 723A 2044  
+             00211E 6976 6973  
+             002122 696F 6E20  
+             002126 6279 207A  
+             00212A 6572 6F2E  
+             00212E 0D0A 00    
+ 9231  107                      
+ 9232  108                      RESULT_MSG:
+ 9233  109  a002131 0D0A                    DC.B 13,10
+ 9234  110  a002133 5265 7375               DC.B "Result: ",0
+             002137 6C74 3A20  
+             00213B 00         
+ 9235  111                      
+ 9236  112                      REMAINDER_MSG:
+ 9237  113  a00213C 2052 656D               DC.B " Remainder: ",0
+             002140 6169 6E64  
+             002144 6572 3A20  
+             002148 00         
+ 9238  114                      
+ 9239  115                      REPEAT_PROMPT:
+ 9240  116  a002149 0D0A                    DC.B 13,10
+ 9241  117  a00214B 416E 6F74               DC.B "Another calculation? (Y/N): ",0
+             00214F 6865 7220  
+             002153 6361 6C63  
+             002157 756C 6174  
+             00215B 696F 6E3F  
+             00215F 2028 592F  
+             002163 4E29 3A20  
+             002167 00         
+ 9242  118                      
+ 9243  119                      EXIT_MSG:
+ 9244  120  a002168 0D0A                    DC.B 13,10
+ 9245  121  a00216A 4361 6C63               DC.B "Calculator closed.",13,10,0
+             00216E 756C 6174  
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9242  118                      ; MAIN PROGRAM
- 9243  119                      ;====================================================
- 9244  120                      
- 9245  121                      MAIN:
- 9246  122  a00217B CF3F FF                 LDS  #$3FFF
- 9247  123  a00217E 163A 00                 JSR  TermInit
- 9248  124                      
- 9249  125                      MAIN_LOOP:
- 9250  126  a002181 7910 00                 CLR  NUM1
- 9251  127  a002184 7910 01                 CLR  NUM2
- 9252  128  a002187 7910 02                 CLR  OPERATION
- 9253  129  a00218A 7910 0B                 CLR  NEGATIVE_FLAG
- 9254  130  a00218D 7910 06                 CLR  REMAINDER
- 9255  131  a002190 CC00 00                 LDD  #0
- 9256  132  a002193 7C10 03                 STD  RESULT
- 9257  133                      
- 9258  134                                  ; Get first number
- 9259  135  a002196 CC20 03                 LDD  #NUM1_PROMPT
- 9260  136  a002199 163A 23                 JSR  printf
- 9261  137  a00219C 1622 2B                 JSR  GET_NUM1
+             002172 6F72 2063  
+             002176 6C6F 7365  
+             00217A 642E 0D0A  
+             00217E 00         
+ 9246  122                      
+ 9247  123                      ;====================================================
+ 9248  124                      ; MAIN PROGRAM
+ 9249  125                      ;====================================================
+ 9250  126                      
+ 9251  127                      MAIN:
+ 9252  128  a00217F CF3F FF                 LDS  #$3FFF
+ 9253  129  a002182 163A 00                 JSR  TermInit
+ 9254  130                      
+ 9255  131                      MAIN_LOOP:
+ 9256  132  a002185 CC00 00                 LDD  #0
+ 9257  133  a002188 7C10 00                 STD  NUM1
+ 9258  134  a00218B 7C10 02                 STD  NUM2
+ 9259  135  a00218E 7C10 05                 STD  RESULT
+ 9260  136  a002191 7C10 07                 STD  QUOTIENT
+ 9261  137  a002194 7C10 09                 STD  REMAINDER
  9262  138                      
- 9263  139                                  ; Get second number
- 9264  140  a00219F CC20 22                 LDD  #NUM2_PROMPT
- 9265  141  a0021A2 163A 23                 JSR  printf
- 9266  142  a0021A5 1622 6C                 JSR  GET_NUM2
- 9267  143                      
- 9268  144                      ;====================================================
- 9269  145                      ; SELECT OPERATION
- 9270  146                      ;====================================================
+ 9263  139  a002197 7910 04                 CLR  OPERATION
+ 9264  140  a00219A 7910 1A                 CLR  NEGATIVE_FLAG
+ 9265  141  a00219D 7910 1D                 CLR  DIGIT_COUNT
+ 9266  142                      
+ 9267  143                                  ; Get first number
+ 9268  144  a0021A0 CC20 03                 LDD  #NUM1_PROMPT
+ 9269  145  a0021A3 163A 23                 JSR  printf
+ 9270  146  a0021A6 1622 38                 JSR  GET_NUM1
  9271  147                      
- 9272  148                      OPERATION_LOOP:
- 9273  149  a0021A8 1622 1E                 JSR  SHOW_MENU
- 9274  150  a0021AB 1622 AD                 JSR  GET_OPERATION
- 9275  151  a0021AE 7B10 02                 STAB OPERATION
+ 9272  148                                  ; Get second number
+ 9273  149  a0021A9 CC20 24                 LDD  #NUM2_PROMPT
+ 9274  150  a0021AC 163A 23                 JSR  printf
+ 9275  151  a0021AF 1622 9F                 JSR  GET_NUM2
  9276  152                      
- 9277  153  a0021B1 C12B                    CMPB #'+'
- 9278  154  a0021B3 2714                    BEQ  DO_ADD
- 9279  155                      
- 9280  156  a0021B5 C12D                    CMPB #'-'
- 9281  157  a0021B7 2716                    BEQ  DO_SUB
- 9282  158                      
- 9283  159  a0021B9 C12A                    CMPB #'*'
- 9284  160  a0021BB 2718                    BEQ  DO_MUL
+ 9277  153                      ;====================================================
+ 9278  154                      ; SELECT OPERATION
+ 9279  155                      ;====================================================
+ 9280  156                      
+ 9281  157                      OPERATION_LOOP:
+ 9282  158  a0021B2 1622 2B                 JSR  SHOW_MENU
+ 9283  159  a0021B5 1623 06                 JSR  GET_OPERATION
+ 9284  160  a0021B8 7B10 04                 STAB OPERATION
  9285  161                      
- 9286  162  a0021BD C12F                    CMPB #'/'
- 9287  163  a0021BF 271A                    BEQ  DO_DIV
+ 9286  162  a0021BB C12B                    CMPB #'+'
+ 9287  163  a0021BD 2714                    BEQ  DO_ADD
  9288  164                      
- 9289  165  a0021C1 CC20 D5                 LDD  #INVALID_OP_MSG
- 9290  166  a0021C4 163A 23                 JSR  printf
- 9291  167  a0021C7 20DF                    BRA  OPERATION_LOOP
- 9292  168                      
- 9293  169                      ;====================================================
- 9294  170                      ; ARITHMETIC ROUTINE CALLS
- 9295  171                      ;====================================================
- 9296  172                      
- 9297  173                      DO_ADD:
- 9298  174  a0021C9 1622 B4                 JSR  ADD_NUM
- 9299  175  a0021CC 0621 EF                 JMP  SHOW_RESULT
- 9300  176                      
- 9301  177                      DO_SUB:
- 9302  178  a0021CF 1622 C4                 JSR  SUB_NUM
- 9303  179  a0021D2 0621 EF                 JMP  SHOW_RESULT
- 9304  180                      
- 9305  181                      DO_MUL:
+ 9289  165  a0021BF C12D                    CMPB #'-'
+ 9290  166  a0021C1 2716                    BEQ  DO_SUB
+ 9291  167                      
+ 9292  168  a0021C3 C12A                    CMPB #'*'
+ 9293  169  a0021C5 2718                    BEQ  DO_MUL
+ 9294  170                      
+ 9295  171  a0021C7 C12F                    CMPB #'/'
+ 9296  172  a0021C9 271A                    BEQ  DO_DIV
+ 9297  173                      
+ 9298  174  a0021CB CC20 D9                 LDD  #INVALID_OP_MSG
+ 9299  175  a0021CE 163A 23                 JSR  printf
+ 9300  176  a0021D1 20DF                    BRA  OPERATION_LOOP
+ 9301  177                      
+ 9302  178                      ;====================================================
+ 9303  179                      ; ARITHMETIC ROUTINE CALLS
+ 9304  180                      ;====================================================
+ 9305  181                      
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9306  182  a0021D5 1622 E9                 JSR  MUL_NUM
- 9307  183  a0021D8 0621 EF                 JMP  SHOW_RESULT
- 9308  184                      
- 9309  185                      DO_DIV:
- 9310  186  a0021DB F710 01                 TST  NUM2
- 9311  187  a0021DE 2706                    BEQ  DIV_ERROR
- 9312  188  a0021E0 1622 F7                 JSR  DIV_NUM
- 9313  189  a0021E3 0621 EF                 JMP  SHOW_RESULT
- 9314  190                      
- 9315  191                      DIV_ERROR:
- 9316  192  a0021E6 CC21 10                 LDD  #DIV_ZERO_MSG
- 9317  193  a0021E9 163A 23                 JSR  printf
- 9318  194  a0021EC 0621 F2                 JMP  ASK_AGAIN
- 9319  195                      
- 9320  196                      ;====================================================
- 9321  197                      ; DISPLAY RESULT
- 9322  198                      ;====================================================
- 9323  199                      
- 9324  200                      SHOW_RESULT:
- 9325  201  a0021EF 1623 14                 JSR  DISPLAY_RESULT
- 9326  202                      
- 9327  203                      ;====================================================
- 9328  204                      ; ASK FOR ANOTHER CALCULATION
- 9329  205                      ;====================================================
+ 9306  182                      DO_ADD:
+ 9307  183  a0021D3 1623 0D                 JSR  ADD_NUM
+ 9308  184  a0021D6 0621 FC                 JMP  SHOW_RESULT
+ 9309  185                      
+ 9310  186                      DO_SUB:
+ 9311  187  a0021D9 1623 1A                 JSR  SUB_NUM
+ 9312  188  a0021DC 0621 FC                 JMP  SHOW_RESULT
+ 9313  189                      
+ 9314  190                      DO_MUL:
+ 9315  191  a0021DF 1623 3C                 JSR  MUL_NUM
+ 9316  192  a0021E2 0621 FC                 JMP  SHOW_RESULT
+ 9317  193                      
+ 9318  194                      DO_DIV:
+ 9319  195  a0021E5 FC10 02                 LDD  NUM2
+ 9320  196  a0021E8 8C00 00                 CPD  #0
+ 9321  197  a0021EB 2706                    BEQ  DIV_ERROR
+ 9322  198                      
+ 9323  199  a0021ED 1623 50                 JSR  DIV_NUM
+ 9324  200  a0021F0 0621 FC                 JMP  SHOW_RESULT
+ 9325  201                      
+ 9326  202                      DIV_ERROR:
+ 9327  203  a0021F3 CC21 14                 LDD  #DIV_ZERO_MSG
+ 9328  204  a0021F6 163A 23                 JSR  printf
+ 9329  205  a0021F9 0621 FF                 JMP  ASK_AGAIN
  9330  206                      
- 9331  207                      ASK_AGAIN:
- 9332  208  a0021F2 CC21 45                 LDD  #REPEAT_PROMPT
- 9333  209  a0021F5 163A 23                 JSR  printf
- 9334  210  a0021F8 163A 15                 JSR  getchar
- 9335  211                      
- 9336  212  a0021FB C159                    CMPB #'Y'
- 9337  213  a0021FD 2714                    BEQ  RESTART
- 9338  214  a0021FF C179                    CMPB #'y'
- 9339  215  a002201 2710                    BEQ  RESTART
- 9340  216                      
- 9341  217  a002203 C14E                    CMPB #'N'
- 9342  218  a002205 270F                    BEQ  EXIT
- 9343  219  a002207 C16E                    CMPB #'n'
- 9344  220  a002209 270B                    BEQ  EXIT
- 9345  221                      
- 9346  222  a00220B CC20 F7                 LDD  #INVALID_REPEAT_MSG
- 9347  223  a00220E 163A 23                 JSR  printf
- 9348  224  a002211 20DF                    BRA  ASK_AGAIN
- 9349  225                      
- 9350  226                      RESTART:
- 9351  227  a002213 0621 81                 JMP  MAIN_LOOP
- 9352  228                      
- 9353  229                      EXIT:
- 9354  230  a002216 CC21 64                 LDD  #EXIT_MSG
- 9355  231  a002219 163A 23                 JSR  printf
+ 9331  207                      ;====================================================
+ 9332  208                      ; DISPLAY RESULT
+ 9333  209                      ;====================================================
+ 9334  210                      
+ 9335  211                      SHOW_RESULT:
+ 9336  212  a0021FC 1623 65                 JSR  DISPLAY_RESULT
+ 9337  213                      
+ 9338  214                      ;====================================================
+ 9339  215                      ; ASK FOR ANOTHER CALCULATION
+ 9340  216                      ;====================================================
+ 9341  217                      
+ 9342  218                      ASK_AGAIN:
+ 9343  219  a0021FF CC21 49                 LDD  #REPEAT_PROMPT
+ 9344  220  a002202 163A 23                 JSR  printf
+ 9345  221  a002205 163A 15                 JSR  getchar
+ 9346  222                      
+ 9347  223  a002208 C159                    CMPB #'Y'
+ 9348  224  a00220A 2714                    BEQ  RESTART
+ 9349  225  a00220C C179                    CMPB #'y'
+ 9350  226  a00220E 2710                    BEQ  RESTART
+ 9351  227                      
+ 9352  228  a002210 C14E                    CMPB #'N'
+ 9353  229  a002212 270F                    BEQ  EXIT
+ 9354  230  a002214 C16E                    CMPB #'n'
+ 9355  231  a002216 270B                    BEQ  EXIT
  9356  232                      
- 9357  233                      STOP:
- 9358  234  a00221C 20FE                    BRA  STOP
- 9359  235                      
- 9360  236                      ;====================================================
- 9361  237                      ; SHOW MENU
- 9362  238                      ;====================================================
+ 9357  233  a002218 CC20 FB                 LDD  #INVALID_REPEAT_MSG
+ 9358  234  a00221B 163A 23                 JSR  printf
+ 9359  235  a00221E 20DF                    BRA  ASK_AGAIN
+ 9360  236                      
+ 9361  237                      RESTART:
+ 9362  238  a002220 0621 85                 JMP  MAIN_LOOP
  9363  239                      
- 9364  240                      SHOW_MENU:
- 9365  241  a00221E CC20 42                 LDD  #MENU_MSG
- 9366  242  a002221 163A 23                 JSR  printf
+ 9364  240                      EXIT:
+ 9365  241  a002223 CC21 68                 LDD  #EXIT_MSG
+ 9366  242  a002226 163A 23                 JSR  printf
  9367  243                      
- 9368  244  a002224 CC20 96                 LDD  #CHOICE_PROMPT
- 9369  245  a002227 163A 23                 JSR  printf
+ 9368  244                      STOP:
+ 9369  245  a002229 20FE                    BRA  STOP
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9370  246  a00222A 3D                      RTS
- 9371  247                      
- 9372  248                      ;====================================================
- 9373  249                      ; GET FIRST NUMBER
- 9374  250                      ;====================================================
- 9375  251                      
- 9376  252                      GET_NUM1:
- 9377  253                      READ_FIRST:
- 9378  254  a00222B 163A 15                 JSR  getchar
- 9379  255  a00222E 163A 1C                 JSR  putchar
- 9380  256  a002231 C130                    CMPB #'0'
- 9381  257  a002233 2529                    BLO  FIRST_INVALID
- 9382  258  a002235 C139                    CMPB #'9'
- 9383  259  a002237 2225                    BHI  FIRST_INVALID
- 9384  260  a002239 C030                    SUBB #'0'
- 9385  261  a00223B 7B10 07                 STAB TENS1
+ 9370  246                      
+ 9371  247                      ;====================================================
+ 9372  248                      ; SHOW MENU
+ 9373  249                      ;====================================================
+ 9374  250                      
+ 9375  251                      SHOW_MENU:
+ 9376  252  a00222B CC20 46                 LDD  #MENU_MSG
+ 9377  253  a00222E 163A 23                 JSR  printf
+ 9378  254                      
+ 9379  255  a002231 CC20 9A                 LDD  #CHOICE_PROMPT
+ 9380  256  a002234 163A 23                 JSR  printf
+ 9381  257  a002237 3D                      RTS
+ 9382  258                      
+ 9383  259                      ;====================================================
+ 9384  260                      ; GET FIRST NUMBER (000-999)
+ 9385  261                      ;====================================================
  9386  262                      
- 9387  263  a00223E 163A 15                 JSR  getchar
- 9388  264  a002241 163A 1C                 JSR  putchar
- 9389  265  a002244 C130                    CMPB #'0'
- 9390  266  a002246 2516                    BLO  FIRST_INVALID
- 9391  267  a002248 C139                    CMPB #'9'
- 9392  268  a00224A 2212                    BHI  FIRST_INVALID
- 9393  269  a00224C C030                    SUBB #'0'
- 9394  270  a00224E 7B10 08                 STAB ONES1
- 9395  271                      
- 9396  272  a002251 B610 07                 LDAA TENS1
- 9397  273  a002254 C60A                    LDAB #10
- 9398  274  a002256 12                      MUL
- 9399  275  a002257 FB10 08                 ADDB ONES1
- 9400  276  a00225A 7B10 00                 STAB NUM1
- 9401  277  a00225D 3D                      RTS
- 9402  278                      
- 9403  279                      FIRST_INVALID:
- 9404  280  a00225E CC20 B6                 LDD  #INVALID_NUM_MSG
- 9405  281  a002261 163A 23                 JSR  printf
- 9406  282  a002264 CC20 03                 LDD  #NUM1_PROMPT
- 9407  283  a002267 163A 23                 JSR  printf
- 9408  284  a00226A 20BF                    BRA  READ_FIRST
+ 9387  263                      GET_NUM1:
+ 9388  264                      READ_FIRST:
+ 9389  265                      
+ 9390  266                                  ; Read hundreds digit
+ 9391  267  a002238 163A 15                 JSR  getchar
+ 9392  268  a00223B 163A 1C                 JSR  putchar
+ 9393  269  a00223E C130                    CMPB #'0'
+ 9394  270  a002240 254F                    BLO  FIRST_INVALID
+ 9395  271  a002242 C139                    CMPB #'9'
+ 9396  272  a002244 224B                    BHI  FIRST_INVALID
+ 9397  273  a002246 C030                    SUBB #'0'
+ 9398  274  a002248 7B10 14                 STAB HUNDREDS1
+ 9399  275                      
+ 9400  276                                  ; Read tens digit
+ 9401  277  a00224B 163A 15                 JSR  getchar
+ 9402  278  a00224E 163A 1C                 JSR  putchar
+ 9403  279  a002251 C130                    CMPB #'0'
+ 9404  280  a002253 253C                    BLO  FIRST_INVALID
+ 9405  281  a002255 C139                    CMPB #'9'
+ 9406  282  a002257 2238                    BHI  FIRST_INVALID
+ 9407  283  a002259 C030                    SUBB #'0'
+ 9408  284  a00225B 7B10 15                 STAB TENS1
  9409  285                      
- 9410  286                      ;====================================================
- 9411  287                      ; GET SECOND NUMBER
- 9412  288                      ;====================================================
- 9413  289                      
- 9414  290                      GET_NUM2:
- 9415  291                      READ_SECOND:
- 9416  292  a00226C 163A 15                 JSR  getchar
- 9417  293  a00226F 163A 1C                 JSR  putchar
- 9418  294  a002272 C130                    CMPB #'0'
- 9419  295  a002274 2529                    BLO  SECOND_INVALID
- 9420  296  a002276 C139                    CMPB #'9'
- 9421  297  a002278 2225                    BHI  SECOND_INVALID
- 9422  298  a00227A C030                    SUBB #'0'
- 9423  299  a00227C 7B10 09                 STAB TENS2
- 9424  300                      
- 9425  301  a00227F 163A 15                 JSR  getchar
- 9426  302  a002282 163A 1C                 JSR  putchar
- 9427  303  a002285 C130                    CMPB #'0'
- 9428  304  a002287 2516                    BLO  SECOND_INVALID
- 9429  305  a002289 C139                    CMPB #'9'
- 9430  306  a00228B 2212                    BHI  SECOND_INVALID
- 9431  307  a00228D C030                    SUBB #'0'
- 9432  308  a00228F 7B10 0A                 STAB ONES2
- 9433  309                      
+ 9410  286                                  ; Read ones digit
+ 9411  287  a00225E 163A 15                 JSR  getchar
+ 9412  288  a002261 163A 1C                 JSR  putchar
+ 9413  289  a002264 C130                    CMPB #'0'
+ 9414  290  a002266 2529                    BLO  FIRST_INVALID
+ 9415  291  a002268 C139                    CMPB #'9'
+ 9416  292  a00226A 2225                    BHI  FIRST_INVALID
+ 9417  293  a00226C C030                    SUBB #'0'
+ 9418  294  a00226E 7B10 16                 STAB ONES1
+ 9419  295                      
+ 9420  296                                  ; Convert hundreds * 100
+ 9421  297  a002271 B610 14                 LDAA HUNDREDS1
+ 9422  298  a002274 C664                    LDAB #100
+ 9423  299  a002276 12                      MUL
+ 9424  300  a002277 7C10 1B                 STD  TEMP_RESULT
+ 9425  301                      
+ 9426  302                                  ; Convert tens * 10
+ 9427  303  a00227A B610 15                 LDAA TENS1
+ 9428  304  a00227D C60A                    LDAB #10
+ 9429  305  a00227F 12                      MUL
+ 9430  306  a002280 F310 1B                 ADDD TEMP_RESULT
+ 9431  307  a002283 7C10 1B                 STD  TEMP_RESULT
+ 9432  308                      
+ 9433  309                                  ; Add ones digit
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9434  310  a002292 B610 09                 LDAA TENS2
- 9435  311  a002295 C60A                    LDAB #10
- 9436  312  a002297 12                      MUL
- 9437  313  a002298 FB10 0A                 ADDB ONES2
- 9438  314  a00229B 7B10 01                 STAB NUM2
- 9439  315  a00229E 3D                      RTS
+ 9434  310  a002286 87                      CLRA
+ 9435  311  a002287 F610 16                 LDAB ONES1
+ 9436  312  a00228A F310 1B                 ADDD TEMP_RESULT
+ 9437  313  a00228D 7C10 00                 STD  NUM1
+ 9438  314                      
+ 9439  315  a002290 3D                      RTS
  9440  316                      
- 9441  317                      SECOND_INVALID:
- 9442  318  a00229F CC20 B6                 LDD  #INVALID_NUM_MSG
- 9443  319  a0022A2 163A 23                 JSR  printf
- 9444  320  a0022A5 CC20 22                 LDD  #NUM2_PROMPT
- 9445  321  a0022A8 163A 23                 JSR  printf
- 9446  322  a0022AB 20BF                    BRA  READ_SECOND
+ 9441  317                      FIRST_INVALID:
+ 9442  318  a002291 CC20 BA                 LDD  #INVALID_NUM_MSG
+ 9443  319  a002294 163A 23                 JSR  printf
+ 9444  320  a002297 CC20 03                 LDD  #NUM1_PROMPT
+ 9445  321  a00229A 163A 23                 JSR  printf
+ 9446  322  a00229D 2099                    BRA  READ_FIRST
  9447  323                      
  9448  324                      ;====================================================
- 9449  325                      ; GET OPERATION
+ 9449  325                      ; GET SECOND NUMBER (000-999)
  9450  326                      ;====================================================
  9451  327                      
- 9452  328                      GET_OPERATION:
- 9453  329  a0022AD 163A 15                 JSR  getchar
- 9454  330  a0022B0 163A 1C                 JSR  putchar
- 9455  331  a0022B3 3D                      RTS
- 9456  332                      
- 9457  333                      ;====================================================
- 9458  334                      ; ADDITION
- 9459  335                      ;====================================================
- 9460  336                      
- 9461  337                      ADD_NUM:
- 9462  338  a0022B4 7910 0B                 CLR  NEGATIVE_FLAG
- 9463  339  a0022B7 87                      CLRA
- 9464  340  a0022B8 F610 00                 LDAB NUM1
- 9465  341  a0022BB FB10 01                 ADDB NUM2
- 9466  342  a0022BE 8900                    ADCA #0
- 9467  343  a0022C0 7C10 03                 STD  RESULT
- 9468  344  a0022C3 3D                      RTS
- 9469  345                      
- 9470  346                      ;====================================================
- 9471  347                      ; SUBTRACTION
- 9472  348                      ;====================================================
- 9473  349                      
- 9474  350                      SUB_NUM:
- 9475  351  a0022C4 7910 0B                 CLR  NEGATIVE_FLAG
- 9476  352                      
- 9477  353  a0022C7 B610 00                 LDAA NUM1
- 9478  354  a0022CA B110 01                 CMPA NUM2
- 9479  355  a0022CD 240D                    BHS  SUB_POSITIVE
- 9480  356                      
- 9481  357  a0022CF 8601                    LDAA #1
- 9482  358  a0022D1 7A10 0B                 STAA NEGATIVE_FLAG
- 9483  359                      
- 9484  360  a0022D4 B610 01                 LDAA NUM2
- 9485  361  a0022D7 B010 00                 SUBA NUM1
- 9486  362  a0022DA 2006                    BRA  SUB_STORE
- 9487  363                      
- 9488  364                      SUB_POSITIVE:
- 9489  365  a0022DC B610 00                 LDAA NUM1
- 9490  366  a0022DF B010 01                 SUBA NUM2
- 9491  367                      
- 9492  368                      SUB_STORE:
- 9493  369  a0022E2 180E                    TAB
- 9494  370  a0022E4 87                      CLRA
- 9495  371  a0022E5 7C10 03                 STD  RESULT
- 9496  372  a0022E8 3D                      RTS
+ 9452  328                      GET_NUM2:
+ 9453  329                      READ_SECOND:
+ 9454  330                      
+ 9455  331                                  ; Read hundreds digit
+ 9456  332  a00229F 163A 15                 JSR  getchar
+ 9457  333  a0022A2 163A 1C                 JSR  putchar
+ 9458  334  a0022A5 C130                    CMPB #'0'
+ 9459  335  a0022A7 254F                    BLO  SECOND_INVALID
+ 9460  336  a0022A9 C139                    CMPB #'9'
+ 9461  337  a0022AB 224B                    BHI  SECOND_INVALID
+ 9462  338  a0022AD C030                    SUBB #'0'
+ 9463  339  a0022AF 7B10 17                 STAB HUNDREDS2
+ 9464  340                      
+ 9465  341                                  ; Read tens digit
+ 9466  342  a0022B2 163A 15                 JSR  getchar
+ 9467  343  a0022B5 163A 1C                 JSR  putchar
+ 9468  344  a0022B8 C130                    CMPB #'0'
+ 9469  345  a0022BA 253C                    BLO  SECOND_INVALID
+ 9470  346  a0022BC C139                    CMPB #'9'
+ 9471  347  a0022BE 2238                    BHI  SECOND_INVALID
+ 9472  348  a0022C0 C030                    SUBB #'0'
+ 9473  349  a0022C2 7B10 18                 STAB TENS2
+ 9474  350                      
+ 9475  351                                  ; Read ones digit
+ 9476  352  a0022C5 163A 15                 JSR  getchar
+ 9477  353  a0022C8 163A 1C                 JSR  putchar
+ 9478  354  a0022CB C130                    CMPB #'0'
+ 9479  355  a0022CD 2529                    BLO  SECOND_INVALID
+ 9480  356  a0022CF C139                    CMPB #'9'
+ 9481  357  a0022D1 2225                    BHI  SECOND_INVALID
+ 9482  358  a0022D3 C030                    SUBB #'0'
+ 9483  359  a0022D5 7B10 19                 STAB ONES2
+ 9484  360                      
+ 9485  361                                  ; Convert hundreds * 100
+ 9486  362  a0022D8 B610 17                 LDAA HUNDREDS2
+ 9487  363  a0022DB C664                    LDAB #100
+ 9488  364  a0022DD 12                      MUL
+ 9489  365  a0022DE 7C10 1B                 STD  TEMP_RESULT
+ 9490  366                      
+ 9491  367                                  ; Convert tens * 10
+ 9492  368  a0022E1 B610 18                 LDAA TENS2
+ 9493  369  a0022E4 C60A                    LDAB #10
+ 9494  370  a0022E6 12                      MUL
+ 9495  371  a0022E7 F310 1B                 ADDD TEMP_RESULT
+ 9496  372  a0022EA 7C10 1B                 STD  TEMP_RESULT
  9497  373                      
 
 Freescale HC12-Assembler 
@@ -494,70 +494,70 @@ Freescale HC12-Assembler
 
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
- 9498  374                      ;====================================================
- 9499  375                      ; MULTIPLICATION
- 9500  376                      ;====================================================
- 9501  377                      
- 9502  378                      MUL_NUM:
- 9503  379  a0022E9 7910 0B                 CLR  NEGATIVE_FLAG
- 9504  380                      
- 9505  381  a0022EC B610 00                 LDAA NUM1
- 9506  382  a0022EF F610 01                 LDAB NUM2
- 9507  383  a0022F2 12                      MUL
- 9508  384                      
- 9509  385  a0022F3 7C10 03                 STD  RESULT
- 9510  386  a0022F6 3D                      RTS
- 9511  387                      
- 9512  388                      ;====================================================
- 9513  389                      ; DIVISION
- 9514  390                      ;====================================================
- 9515  391                      
- 9516  392                      DIV_NUM:
- 9517  393  a0022F7 7910 0B                 CLR  NEGATIVE_FLAG
- 9518  394                      
- 9519  395  a0022FA CE00 00                 LDX  #0
- 9520  396  a0022FD F610 00                 LDAB NUM1
- 9521  397  a002300 1AE5                    ABX
- 9522  398                      
- 9523  399  a002302 87                      CLRA
- 9524  400  a002303 F610 01                 LDAB NUM2
- 9525  401  a002306 1810                    IDIV
- 9526  402                      
- 9527  403  a002308 7B10 06                 STAB REMAINDER
+ 9498  374                                  ; Add ones digit
+ 9499  375  a0022ED 87                      CLRA
+ 9500  376  a0022EE F610 19                 LDAB ONES2
+ 9501  377  a0022F1 F310 1B                 ADDD TEMP_RESULT
+ 9502  378  a0022F4 7C10 02                 STD  NUM2
+ 9503  379                      
+ 9504  380  a0022F7 3D                      RTS
+ 9505  381                      
+ 9506  382                      SECOND_INVALID:
+ 9507  383  a0022F8 CC20 BA                 LDD  #INVALID_NUM_MSG
+ 9508  384  a0022FB 163A 23                 JSR  printf
+ 9509  385  a0022FE CC20 24                 LDD  #NUM2_PROMPT
+ 9510  386  a002301 163A 23                 JSR  printf
+ 9511  387  a002304 2099                    BRA  READ_SECOND
+ 9512  388                      
+ 9513  389                      ;====================================================
+ 9514  390                      ; GET OPERATION
+ 9515  391                      ;====================================================
+ 9516  392                      
+ 9517  393                      GET_OPERATION:
+ 9518  394  a002306 163A 15                 JSR  getchar
+ 9519  395  a002309 163A 1C                 JSR  putchar
+ 9520  396  a00230C 3D                      RTS
+ 9521  397                      
+ 9522  398                      ;====================================================
+ 9523  399                      ; ADDITION
+ 9524  400                      ;====================================================
+ 9525  401                      
+ 9526  402                      ADD_NUM:
+ 9527  403  a00230D 7910 1A                 CLR  NEGATIVE_FLAG
  9528  404                      
- 9529  405  a00230B B754                    TFR  X,D
- 9530  406  a00230D 7B10 05                 STAB QUOTIENT
- 9531  407  a002310 7C10 03                 STD  RESULT
- 9532  408  a002313 3D                      RTS
- 9533  409                      
- 9534  410                      ;====================================================
- 9535  411                      ; DISPLAY RESULT
- 9536  412                      ;====================================================
- 9537  413                      
- 9538  414                      DISPLAY_RESULT:
- 9539  415  a002314 CC21 2D                 LDD  #RESULT_MSG
- 9540  416  a002317 163A 23                 JSR  printf
+ 9529  405  a002310 FC10 00                 LDD  NUM1
+ 9530  406  a002313 F310 02                 ADDD NUM2
+ 9531  407  a002316 7C10 05                 STD  RESULT
+ 9532  408                      
+ 9533  409  a002319 3D                      RTS
+ 9534  410                      
+ 9535  411                      ;====================================================
+ 9536  412                      ; SUBTRACTION
+ 9537  413                      ;====================================================
+ 9538  414                      
+ 9539  415                      SUB_NUM:
+ 9540  416  a00231A 7910 1A                 CLR  NEGATIVE_FLAG
  9541  417                      
- 9542  418  a00231A F710 0B                 TST  NEGATIVE_FLAG
- 9543  419  a00231D 2705                    BEQ  DISPLAY_POSITIVE
- 9544  420                      
- 9545  421  a00231F C62D                    LDAB #'-'
- 9546  422  a002321 163A 1C                 JSR  putchar
- 9547  423                      
- 9548  424                      DISPLAY_POSITIVE:
- 9549  425  a002324 FC10 03                 LDD  RESULT
- 9550  426  a002327 7C10 0C                 STD  TEMP_RESULT
- 9551  427                      
- 9552  428  a00232A 7910 0E                 CLR  DIGIT_COUNT
+ 9542  418  a00231D FC10 00                 LDD  NUM1
+ 9543  419  a002320 BC10 02                 CPD  NUM2
+ 9544  420  a002323 240D                    BHS  SUB_POSITIVE
+ 9545  421                      
+ 9546  422                                  ; NUM1 is smaller, so result is negative
+ 9547  423  a002325 8601                    LDAA #1
+ 9548  424  a002327 7A10 1A                 STAA NEGATIVE_FLAG
+ 9549  425                      
+ 9550  426  a00232A FC10 02                 LDD  NUM2
+ 9551  427  a00232D B310 00                 SUBD NUM1
+ 9552  428  a002330 2006                    BRA  SUB_STORE
  9553  429                      
- 9554  430                      CONVERT_LOOP:
- 9555  431  a00232D FC10 0C                 LDD  TEMP_RESULT
- 9556  432  a002330 CE00 0A                 LDX  #10
- 9557  433  a002333 1810                    IDIV
- 9558  434                      
- 9559  435  a002335 CB30                    ADDB #'0'
- 9560  436  a002337 37                      PSHB
- 9561  437  a002338 7210 0E                 INC  DIGIT_COUNT
+ 9554  430                      SUB_POSITIVE:
+ 9555  431  a002332 FC10 00                 LDD  NUM1
+ 9556  432  a002335 B310 02                 SUBD NUM2
+ 9557  433                      
+ 9558  434                      SUB_STORE:
+ 9559  435  a002338 7C10 05                 STD  RESULT
+ 9560  436                      
+ 9561  437  a00233B 3D                      RTS
 
 Freescale HC12-Assembler 
 (c) Copyright Freescale 1987-2010
@@ -565,54 +565,225 @@ Freescale HC12-Assembler
  Abs. Rel.   Loc    Obj. code   Source line
  ---- ----   ------ ---------   -----------
  9562  438                      
- 9563  439  a00233B 7E10 0C                 STX  TEMP_RESULT
- 9564  440  a00233E 8E00 00                 CPX  #0
- 9565  441  a002341 26EA                    BNE  CONVERT_LOOP
- 9566  442                      
- 9567  443                      PRINT_LOOP:
- 9568  444  a002343 33                      PULB
- 9569  445  a002344 163A 1C                 JSR  putchar
- 9570  446  a002347 7310 0E                 DEC  DIGIT_COUNT
- 9571  447  a00234A 26F7                    BNE  PRINT_LOOP
- 9572  448                      
- 9573  449  a00234C B610 02                 LDAA OPERATION
- 9574  450  a00234F 812F                    CMPA #'/'
- 9575  451  a002351 262F                    BNE  RESULT_DONE
+ 9563  439                      
+ 9564  440                      ;====================================================
+ 9565  441                      ; MULTIPLICATION
+ 9566  442                      ; Purpose: Multiply two 16-bit numbers.
+ 9567  443                      ; Inputs: NUM1 and NUM2
+ 9568  444                      ; Output: 32-bit result
+ 9569  445                      ;====================================================
+ 9570  446                      
+ 9571  447                      MUL_NUM:
+ 9572  448  a00233C 7910 1A                 CLR  NEGATIVE_FLAG
+ 9573  449                      
+ 9574  450  a00233F FC10 00                 LDD  NUM1
+ 9575  451  a002342 FD10 02                 LDY  NUM2
  9576  452                      
- 9577  453  a002353 CC21 38                 LDD  #REMAINDER_MSG
- 9578  454  a002356 163A 23                 JSR  printf
- 9579  455                      
- 9580  456  a002359 87                      CLRA
- 9581  457  a00235A F610 06                 LDAB REMAINDER
- 9582  458  a00235D 7C10 0C                 STD  TEMP_RESULT
+ 9577  453  a002345 13                      EMUL
+ 9578  454                      
+ 9579  455  a002346 7D10 0B                 STY  MUL_RESULT
+ 9580  456  a002349 7C10 0D                 STD  MUL_RESULT+2
+ 9581  457                      
+ 9582  458  a00234C 7C10 05                 STD  RESULT
  9583  459                      
- 9584  460  a002360 7910 0E                 CLR  DIGIT_COUNT
+ 9584  460  a00234F 3D                      RTS
  9585  461                      
- 9586  462                      REM_CONVERT:
- 9587  463  a002363 FC10 0C                 LDD  TEMP_RESULT
- 9588  464  a002366 CE00 0A                 LDX  #10
- 9589  465  a002369 1810                    IDIV
- 9590  466                      
- 9591  467  a00236B CB30                    ADDB #'0'
- 9592  468  a00236D 37                      PSHB
- 9593  469  a00236E 7210 0E                 INC  DIGIT_COUNT
- 9594  470                      
- 9595  471  a002371 7E10 0C                 STX  TEMP_RESULT
- 9596  472  a002374 8E00 00                 CPX  #0
- 9597  473  a002377 26EA                    BNE  REM_CONVERT
- 9598  474                      REM_PRINT:
- 9599  475  a002379 33                      PULB
- 9600  476  a00237A 163A 1C                 JSR  putchar
- 9601  477  a00237D 7310 0E                 DEC  DIGIT_COUNT
- 9602  478  a002380 26F7                    BNE  REM_PRINT
+ 9586  462                      ;====================================================
+ 9587  463                      ; DIVISION
+ 9588  464                      ; Purpose: Divide two 16-bit numbers.
+ 9589  465                      ; Inputs: NUM1 and NUM2
+ 9590  466                      ; Outputs: Quotient and remainder
+ 9591  467                      ;====================================================
+ 9592  468                      
+ 9593  469                      DIV_NUM:
+ 9594  470  a002350 7910 1A                 CLR  NEGATIVE_FLAG
+ 9595  471                      
+ 9596  472  a002353 FE10 02                 LDX  NUM2       ; Load divisor into X
+ 9597  473  a002356 FC10 00                 LDD  NUM1       ; Load dividend into D
+ 9598  474                      
+ 9599  475  a002359 1810                    IDIV             ; D / X
+ 9600  476                      
+ 9601  477  a00235B 7E10 07                 STX  QUOTIENT   ; Store quotient
+ 9602  478  a00235E 7C10 09                 STD  REMAINDER  ; Store remainder
  9603  479                      
- 9604  480                      RESULT_DONE:
- 9605  481  a002382 3D                      RTS
- 9606  482                      
+ 9604  480  a002361 7E10 05                 STX  RESULT     ; Store quotient for display
+ 9605  481                      
+ 9606  482  a002364 3D                      RTS
  9607  483                      ;====================================================
- 9608  484                      ; INTERRUPT VECTOR
+ 9608  484                      ; DISPLAY RESULT
  9609  485                      ;====================================================
- 9610  486                                  ORG Vreset
- 9611  487  a00FFFE 2000                    DC.W Entry
- 9612  488                      
- 9613  489                      ;================ END PROGRAM ======================
+ 9610  486                      
+ 9611  487                      DISPLAY_RESULT:
+ 9612  488  a002365 CC21 31                 LDD  #RESULT_MSG
+ 9613  489  a002368 163A 23                 JSR  printf
+ 9614  490                                  
+ 9615  491  a00236B B610 04                 LDAA OPERATION
+ 9616  492  a00236E 812A                    CMPA #'*'
+ 9617  493  a002370 2768                    BEQ  DISPLAY_MUL
+ 9618  494                      
+ 9619  495  a002372 F710 1A                 TST  NEGATIVE_FLAG
+ 9620  496  a002375 2705                    BEQ  DISPLAY_POSITIVE
+ 9621  497                      
+ 9622  498  a002377 C62D                    LDAB #'-'
+ 9623  499  a002379 163A 1C                 JSR  putchar
+ 9624  500                      
+ 9625  501                      DISPLAY_POSITIVE:
+
+Freescale HC12-Assembler 
+(c) Copyright Freescale 1987-2010
+
+ Abs. Rel.   Loc    Obj. code   Source line
+ ---- ----   ------ ---------   -----------
+ 9626  502  a00237C FC10 05                 LDD  RESULT
+ 9627  503  a00237F 7C10 1B                 STD  TEMP_RESULT
+ 9628  504                      
+ 9629  505  a002382 7910 1D                 CLR  DIGIT_COUNT
+ 9630  506                      
+ 9631  507                      CONVERT_LOOP:
+ 9632  508  a002385 FC10 1B                 LDD  TEMP_RESULT
+ 9633  509  a002388 CE00 0A                 LDX  #10
+ 9634  510  a00238B 1810                    IDIV
+ 9635  511                      
+ 9636  512  a00238D CB30                    ADDB #'0'
+ 9637  513  a00238F 37                      PSHB
+ 9638  514  a002390 7210 1D                 INC  DIGIT_COUNT
+ 9639  515                      
+ 9640  516  a002393 7E10 1B                 STX  TEMP_RESULT
+ 9641  517  a002396 8E00 00                 CPX  #0
+ 9642  518  a002399 26EA                    BNE  CONVERT_LOOP
+ 9643  519                      
+ 9644  520                      PRINT_LOOP:
+ 9645  521  a00239B 33                      PULB
+ 9646  522  a00239C 163A 1C                 JSR  putchar
+ 9647  523  a00239F 7310 1D                 DEC  DIGIT_COUNT
+ 9648  524  a0023A2 26F7                    BNE  PRINT_LOOP
+ 9649  525                      
+ 9650  526  a0023A4 B610 04                 LDAA OPERATION
+ 9651  527  a0023A7 812F                    CMPA #'/'
+ 9652  528  a0023A9 262E                    BNE  RESULT_DONE
+ 9653  529                      
+ 9654  530  a0023AB CC21 3C                 LDD  #REMAINDER_MSG
+ 9655  531  a0023AE 163A 23                 JSR  printf
+ 9656  532                      
+ 9657  533  a0023B1 FC10 09                 LDD  REMAINDER
+ 9658  534  a0023B4 7C10 1B                 STD  TEMP_RESULT
+ 9659  535                      
+ 9660  536  a0023B7 7910 1D                 CLR  DIGIT_COUNT
+ 9661  537                      
+ 9662  538                      REM_CONVERT:
+ 9663  539  a0023BA FC10 1B                 LDD  TEMP_RESULT
+ 9664  540  a0023BD CE00 0A                 LDX  #10
+ 9665  541  a0023C0 1810                    IDIV
+ 9666  542                      
+ 9667  543  a0023C2 CB30                    ADDB #'0'
+ 9668  544  a0023C4 37                      PSHB
+ 9669  545  a0023C5 7210 1D                 INC  DIGIT_COUNT
+ 9670  546                      
+ 9671  547  a0023C8 7E10 1B                 STX  TEMP_RESULT
+ 9672  548  a0023CB 8E00 00                 CPX  #0
+ 9673  549  a0023CE 26EA                    BNE  REM_CONVERT
+ 9674  550                      REM_PRINT:
+ 9675  551  a0023D0 33                      PULB
+ 9676  552  a0023D1 163A 1C                 JSR  putchar
+ 9677  553  a0023D4 7310 1D                 DEC  DIGIT_COUNT
+ 9678  554  a0023D7 26F7                    BNE  REM_PRINT
+ 9679  555                      
+ 9680  556                      RESULT_DONE:
+ 9681  557  a0023D9 3D                      RTS
+ 9682  558                      
+ 9683  559                      ;====================================================
+ 9684  560                      ; DISPLAY 32-BIT MULTIPLICATION RESULT
+ 9685  561                      ;====================================================
+ 9686  562                      
+ 9687  563                      DISPLAY_MUL:
+ 9688  564                      
+ 9689  565                                  ; Copy multiplication result into work area
+
+Freescale HC12-Assembler 
+(c) Copyright Freescale 1987-2010
+
+ Abs. Rel.   Loc    Obj. code   Source line
+ ---- ----   ------ ---------   -----------
+ 9690  566  a0023DA FC10 0B                 LDD  MUL_RESULT
+ 9691  567  a0023DD 7C10 0F                 STD  MUL_WORK
+ 9692  568                      
+ 9693  569  a0023E0 FC10 0D                 LDD  MUL_RESULT+2
+ 9694  570  a0023E3 7C10 11                 STD  MUL_WORK+2
+ 9695  571                      
+ 9696  572  a0023E6 7910 1D                 CLR  DIGIT_COUNT
+ 9697  573                      
+ 9698  574                      MUL_CONVERT:
+ 9699  575                      
+ 9700  576  a0023E9 7910 13                 CLR  MUL_REMAINDER
+ 9701  577                      
+ 9702  578                                  ; Divide first byte by 10
+ 9703  579  a0023EC B610 13                 LDAA MUL_REMAINDER
+ 9704  580  a0023EF F610 0F                 LDAB MUL_WORK
+ 9705  581  a0023F2 CE00 0A                 LDX  #10
+ 9706  582  a0023F5 1810                    IDIV
+ 9707  583  a0023F7 7B10 13                 STAB MUL_REMAINDER
+ 9708  584  a0023FA B754                    TFR  X,D
+ 9709  585  a0023FC 7B10 0F                 STAB MUL_WORK
+ 9710  586                      
+ 9711  587                                  ; Divide second byte by 10
+ 9712  588  a0023FF B610 13                 LDAA MUL_REMAINDER
+ 9713  589  a002402 F610 10                 LDAB MUL_WORK+1
+ 9714  590  a002405 CE00 0A                 LDX  #10
+ 9715  591  a002408 1810                    IDIV
+ 9716  592  a00240A 7B10 13                 STAB MUL_REMAINDER
+ 9717  593  a00240D B754                    TFR  X,D
+ 9718  594  a00240F 7B10 10                 STAB MUL_WORK+1
+ 9719  595                      
+ 9720  596                                  ; Divide third byte by 10
+ 9721  597  a002412 B610 13                 LDAA MUL_REMAINDER
+ 9722  598  a002415 F610 11                 LDAB MUL_WORK+2
+ 9723  599  a002418 CE00 0A                 LDX  #10
+ 9724  600  a00241B 1810                    IDIV
+ 9725  601  a00241D 7B10 13                 STAB MUL_REMAINDER
+ 9726  602  a002420 B754                    TFR  X,D
+ 9727  603  a002422 7B10 11                 STAB MUL_WORK+2
+ 9728  604                      
+ 9729  605                                  ; Divide fourth byte by 10
+ 9730  606  a002425 B610 13                 LDAA MUL_REMAINDER
+ 9731  607  a002428 F610 12                 LDAB MUL_WORK+3
+ 9732  608  a00242B CE00 0A                 LDX  #10
+ 9733  609  a00242E 1810                    IDIV
+ 9734  610  a002430 7B10 13                 STAB MUL_REMAINDER
+ 9735  611  a002433 B754                    TFR  X,D
+ 9736  612  a002435 7B10 12                 STAB MUL_WORK+3
+ 9737  613                      
+ 9738  614                                  ; Save decimal digit
+ 9739  615  a002438 F610 13                 LDAB MUL_REMAINDER
+ 9740  616  a00243B CB30                    ADDB #'0'
+ 9741  617  a00243D 37                      PSHB
+ 9742  618  a00243E 7210 1D                 INC  DIGIT_COUNT
+ 9743  619                      
+ 9744  620                                  ; Check whether quotient is zero
+ 9745  621  a002441 FC10 0F                 LDD  MUL_WORK
+ 9746  622  a002444 26A3                    BNE  MUL_CONVERT
+ 9747  623                      
+ 9748  624  a002446 FC10 11                 LDD  MUL_WORK+2
+ 9749  625  a002449 269E                    BNE  MUL_CONVERT
+ 9750  626                      
+ 9751  627                      MUL_PRINT:
+ 9752  628                      
+ 9753  629  a00244B 33                      PULB
+
+Freescale HC12-Assembler 
+(c) Copyright Freescale 1987-2010
+
+ Abs. Rel.   Loc    Obj. code   Source line
+ ---- ----   ------ ---------   -----------
+ 9754  630  a00244C 163A 1C                 JSR  putchar
+ 9755  631                      
+ 9756  632  a00244F 7310 1D                 DEC  DIGIT_COUNT
+ 9757  633  a002452 26F7                    BNE  MUL_PRINT
+ 9758  634                      
+ 9759  635  a002454 3D                      RTS
+ 9760  636                      ;====================================================
+ 9761  637                      ; INTERRUPT VECTOR
+ 9762  638                      ;====================================================
+ 9763  639                                  ORG Vreset
+ 9764  640  a00FFFE 2000                    DC.W Entry
+ 9765  641                      
+ 9766  642                      ;================ END PROGRAM ======================

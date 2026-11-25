@@ -22,17 +22,23 @@ ROMStart    EQU $2000
 ;----------------------------------------------------
             ORG RAMStart
 
-NUM1          DS.B 1    ; First number (00-99)
-NUM2          DS.B 1    ; Second number (00-99)
+NUM1          DS.W 1    ; First number (00-99)
+NUM2          DS.W 1    ; Second number (00-99)
 OPERATION     DS.B 1    ; Selected operation
 RESULT        DS.W 1    ; 16-bit result
-QUOTIENT      DS.B 1    ; Division quotient
-REMAINDER     DS.B 1    ; Division remainder
+QUOTIENT      DS.W 1    ; Division quotient
+REMAINDER     DS.W 1    ; Division remainder
+MUL_RESULT    DS.W 2    ; 32-bit multiplication result
+MUL_WORK      DS.W 2    ; Temporary 32-bit conversion value
+MUL_REMAINDER DS.B 1    ; Remainder during decimal conversion
 
-TENS1         DS.B 1    ; Tens digit of NUM1
-ONES1         DS.B 1    ; Ones digit of NUM1
-TENS2         DS.B 1    ; Tens digit of NUM2
-ONES2         DS.B 1    ; Ones digit of NUM2
+HUNDREDS1     DS.B 1
+TENS1         DS.B 1
+ONES1         DS.B 1
+
+HUNDREDS2     DS.B 1
+TENS2         DS.B 1
+ONES2         DS.B 1
 
 NEGATIVE_FLAG DS.B 1    ; Negative result indicator
 TEMP_RESULT   DS.W 1    ; Temporary result
@@ -66,11 +72,11 @@ _Startup:
 
 NUM1_PROMPT:
             DC.B 13,10
-            DC.B "Enter first number (00-99): ",0
+            DC.B "Enter first number (000-999): ",0
 
 NUM2_PROMPT:
             DC.B 13,10
-            DC.B "Enter second number (00-99): ",0
+            DC.B "Enter second number (000-999): ",0
 
 MENU_MSG:
             DC.B 13,10
@@ -123,13 +129,16 @@ MAIN:
             JSR  TermInit
 
 MAIN_LOOP:
-            CLR  NUM1
-            CLR  NUM2
+            LDD  #0
+            STD  NUM1
+            STD  NUM2
+            STD  RESULT
+            STD  QUOTIENT
+            STD  REMAINDER
+
             CLR  OPERATION
             CLR  NEGATIVE_FLAG
-            CLR  REMAINDER
-            LDD  #0
-            STD  RESULT
+            CLR  DIGIT_COUNT
 
             ; Get first number
             LDD  #NUM1_PROMPT
@@ -183,8 +192,10 @@ DO_MUL:
             JMP  SHOW_RESULT
 
 DO_DIV:
-            TST  NUM2
+            LDD  NUM2
+            CPD  #0
             BEQ  DIV_ERROR
+
             JSR  DIV_NUM
             JMP  SHOW_RESULT
 
@@ -246,11 +257,23 @@ SHOW_MENU:
             RTS
 
 ;====================================================
-; GET FIRST NUMBER
+; GET FIRST NUMBER (000-999)
 ;====================================================
 
 GET_NUM1:
 READ_FIRST:
+
+            ; Read hundreds digit
+            JSR  getchar
+            JSR  putchar
+            CMPB #'0'
+            BLO  FIRST_INVALID
+            CMPB #'9'
+            BHI  FIRST_INVALID
+            SUBB #'0'
+            STAB HUNDREDS1
+
+            ; Read tens digit
             JSR  getchar
             JSR  putchar
             CMPB #'0'
@@ -260,6 +283,7 @@ READ_FIRST:
             SUBB #'0'
             STAB TENS1
 
+            ; Read ones digit
             JSR  getchar
             JSR  putchar
             CMPB #'0'
@@ -269,11 +293,25 @@ READ_FIRST:
             SUBB #'0'
             STAB ONES1
 
+            ; Convert hundreds * 100
+            LDAA HUNDREDS1
+            LDAB #100
+            MUL
+            STD  TEMP_RESULT
+
+            ; Convert tens * 10
             LDAA TENS1
             LDAB #10
             MUL
-            ADDB ONES1
-            STAB NUM1
+            ADDD TEMP_RESULT
+            STD  TEMP_RESULT
+
+            ; Add ones digit
+            CLRA
+            LDAB ONES1
+            ADDD TEMP_RESULT
+            STD  NUM1
+
             RTS
 
 FIRST_INVALID:
@@ -284,11 +322,23 @@ FIRST_INVALID:
             BRA  READ_FIRST
 
 ;====================================================
-; GET SECOND NUMBER
+; GET SECOND NUMBER (000-999)
 ;====================================================
 
 GET_NUM2:
 READ_SECOND:
+
+            ; Read hundreds digit
+            JSR  getchar
+            JSR  putchar
+            CMPB #'0'
+            BLO  SECOND_INVALID
+            CMPB #'9'
+            BHI  SECOND_INVALID
+            SUBB #'0'
+            STAB HUNDREDS2
+
+            ; Read tens digit
             JSR  getchar
             JSR  putchar
             CMPB #'0'
@@ -298,6 +348,7 @@ READ_SECOND:
             SUBB #'0'
             STAB TENS2
 
+            ; Read ones digit
             JSR  getchar
             JSR  putchar
             CMPB #'0'
@@ -307,11 +358,25 @@ READ_SECOND:
             SUBB #'0'
             STAB ONES2
 
+            ; Convert hundreds * 100
+            LDAA HUNDREDS2
+            LDAB #100
+            MUL
+            STD  TEMP_RESULT
+
+            ; Convert tens * 10
             LDAA TENS2
             LDAB #10
             MUL
-            ADDB ONES2
-            STAB NUM2
+            ADDD TEMP_RESULT
+            STD  TEMP_RESULT
+
+            ; Add ones digit
+            CLRA
+            LDAB ONES2
+            ADDD TEMP_RESULT
+            STD  NUM2
+
             RTS
 
 SECOND_INVALID:
@@ -336,11 +401,11 @@ GET_OPERATION:
 
 ADD_NUM:
             CLR  NEGATIVE_FLAG
-            CLRA
-            LDAB NUM1
-            ADDB NUM2
-            ADCA #0
+
+            LDD  NUM1
+            ADDD NUM2
             STD  RESULT
+
             RTS
 
 ;====================================================
@@ -350,66 +415,71 @@ ADD_NUM:
 SUB_NUM:
             CLR  NEGATIVE_FLAG
 
-            LDAA NUM1
-            CMPA NUM2
+            LDD  NUM1
+            CPD  NUM2
             BHS  SUB_POSITIVE
 
+            ; NUM1 is smaller, so result is negative
             LDAA #1
             STAA NEGATIVE_FLAG
 
-            LDAA NUM2
-            SUBA NUM1
+            LDD  NUM2
+            SUBD NUM1
             BRA  SUB_STORE
 
 SUB_POSITIVE:
-            LDAA NUM1
-            SUBA NUM2
+            LDD  NUM1
+            SUBD NUM2
 
 SUB_STORE:
-            TAB
-            CLRA
             STD  RESULT
+
             RTS
 
+
 ;====================================================
-; MULTIPLICATION. Purpose of this subroutine is to multiply two two-digit numbers together.
-;Inputs: num1 and num2. Outputs: 16 bit stored in results.
+; MULTIPLICATION
+; Purpose: Multiply two 16-bit numbers.
+; Inputs: NUM1 and NUM2
+; Output: 32-bit result
 ;====================================================
 
 MUL_NUM:
-            CLR  NEGATIVE_FLAG ;clear negative flag
+            CLR  NEGATIVE_FLAG
 
-            LDAA NUM1 ;load a with num1
-            LDAB NUM2 ;load b with num2
-            MUL ;multiply both num1 and num2
+            LDD  NUM1
+            LDY  NUM2
 
-            STD  RESULT ;store product in result
+            EMUL
+
+            STY  MUL_RESULT
+            STD  MUL_RESULT+2
+
+            STD  RESULT
+
             RTS
 
 ;====================================================
-; DIVISION purpose of this subroutine is to divide num1 with num2 and store both quotient and remainder.
-; Inputs: both num1 and num2 (num2 cannot be zero).
-; Output: Quotient stored in quotient and result. Remainder stored in REMAINDER. 
+; DIVISION
+; Purpose: Divide two 16-bit numbers.
+; Inputs: NUM1 and NUM2
+; Outputs: Quotient and remainder
 ;====================================================
 
 DIV_NUM:
-            CLR  NEGATIVE_FLAG; clear negative flag
+            CLR  NEGATIVE_FLAG
 
-            LDX  #0; load x with zero
-            LDAB NUM2; load b with num2
-            ABX
+            LDX  NUM2       ; Load divisor into X
+            LDD  NUM1       ; Load dividend into D
 
-            CLRA; clear A
-            LDAB NUM1; load b with num1
-            IDIV; Divide D and X 
+            IDIV             ; D / X
 
-            STAB REMAINDER; store b in remainder
+            STX  QUOTIENT   ; Store quotient
+            STD  REMAINDER  ; Store remainder
 
-            TFR  X,D
-            STAB QUOTIENT; store b in quotient
-            STD  RESULT
+            STX  RESULT     ; Store quotient for display
+
             RTS
-
 ;====================================================
 ; DISPLAY RESULT
 ;====================================================
@@ -417,6 +487,10 @@ DIV_NUM:
 DISPLAY_RESULT:
             LDD  #RESULT_MSG
             JSR  printf
+            
+            LDAA OPERATION
+            CMPA #'*'
+            BEQ  DISPLAY_MUL
 
             TST  NEGATIVE_FLAG
             BEQ  DISPLAY_POSITIVE
@@ -456,8 +530,7 @@ PRINT_LOOP:
             LDD  #REMAINDER_MSG
             JSR  printf
 
-            CLRA
-            LDAB REMAINDER
+            LDD  REMAINDER
             STD  TEMP_RESULT
 
             CLR  DIGIT_COUNT
@@ -483,6 +556,83 @@ REM_PRINT:
 RESULT_DONE:
             RTS
 
+;====================================================
+; DISPLAY 32-BIT MULTIPLICATION RESULT
+;====================================================
+
+DISPLAY_MUL:
+
+            ; Copy multiplication result into work area
+            LDD  MUL_RESULT
+            STD  MUL_WORK
+
+            LDD  MUL_RESULT+2
+            STD  MUL_WORK+2
+
+            CLR  DIGIT_COUNT
+
+MUL_CONVERT:
+
+            CLR  MUL_REMAINDER
+
+            ; Divide first byte by 10
+            LDAA MUL_REMAINDER
+            LDAB MUL_WORK
+            LDX  #10
+            IDIV
+            STAB MUL_REMAINDER
+            TFR  X,D
+            STAB MUL_WORK
+
+            ; Divide second byte by 10
+            LDAA MUL_REMAINDER
+            LDAB MUL_WORK+1
+            LDX  #10
+            IDIV
+            STAB MUL_REMAINDER
+            TFR  X,D
+            STAB MUL_WORK+1
+
+            ; Divide third byte by 10
+            LDAA MUL_REMAINDER
+            LDAB MUL_WORK+2
+            LDX  #10
+            IDIV
+            STAB MUL_REMAINDER
+            TFR  X,D
+            STAB MUL_WORK+2
+
+            ; Divide fourth byte by 10
+            LDAA MUL_REMAINDER
+            LDAB MUL_WORK+3
+            LDX  #10
+            IDIV
+            STAB MUL_REMAINDER
+            TFR  X,D
+            STAB MUL_WORK+3
+
+            ; Save decimal digit
+            LDAB MUL_REMAINDER
+            ADDB #'0'
+            PSHB
+            INC  DIGIT_COUNT
+
+            ; Check whether quotient is zero
+            LDD  MUL_WORK
+            BNE  MUL_CONVERT
+
+            LDD  MUL_WORK+2
+            BNE  MUL_CONVERT
+
+MUL_PRINT:
+
+            PULB
+            JSR  putchar
+
+            DEC  DIGIT_COUNT
+            BNE  MUL_PRINT
+
+            RTS
 ;====================================================
 ; INTERRUPT VECTOR
 ;====================================================
