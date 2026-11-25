@@ -32,6 +32,8 @@ MUL_RESULT    DS.W 2    ; 32-bit multiplication result
 MUL_WORK      DS.W 2    ; Temporary 32-bit conversion value
 MUL_REMAINDER DS.B 1    ; Remainder during decimal conversion
 
+INPUT_COUNT   DS.B 1    ; Number of digits entered
+
 HUNDREDS1     DS.B 1
 TENS1         DS.B 1
 ONES1         DS.B 1
@@ -105,9 +107,9 @@ DIV_ZERO_MSG:
             DC.B 13,10
             DC.B "Error: Division by zero.",13,10,0
 
-RESULT_MSG:
-            DC.B 13,10
-            DC.B "Result: ",0
+CALC_MSG:
+        DC.B 13,10
+        DC.B "Calculation: ",0
 
 REMAINDER_MSG:
             DC.B " Remainder: ",0
@@ -257,143 +259,375 @@ SHOW_MENU:
             RTS
 
 ;====================================================
-; GET FIRST NUMBER (000-999)
+; GET FIRST NUMBER (1-3 DIGITS)
+; Supports Enter and Backspace
 ;====================================================
 
 GET_NUM1:
+        CLR HUNDREDS1
+        CLR TENS1
+        CLR ONES1
+        CLR INPUT_COUNT
+
 READ_FIRST:
+        JSR getchar
 
-            ; Read hundreds digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  FIRST_INVALID
-            CMPB #'9'
-            BHI  FIRST_INVALID
-            SUBB #'0'
-            STAB HUNDREDS1
+        ; Check for Enter
+        CMPB #13
+        BEQ FIRST_ENTER
+        CMPB #10
+        BEQ FIRST_ENTER
 
-            ; Read tens digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  FIRST_INVALID
-            CMPB #'9'
-            BHI  FIRST_INVALID
-            SUBB #'0'
-            STAB TENS1
+        ; Check for Backspace
+        CMPB #8
+        BEQ FIRST_BACKSPACE
+        CMPB #127
+        BEQ FIRST_BACKSPACE
 
-            ; Read ones digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  FIRST_INVALID
-            CMPB #'9'
-            BHI  FIRST_INVALID
-            SUBB #'0'
-            STAB ONES1
+        ; Check for valid digit
+        CMPB #'0'
+        BLO READ_FIRST
+        CMPB #'9'
+        BHI READ_FIRST
 
-            ; Convert hundreds * 100
-            LDAA HUNDREDS1
-            LDAB #100
-            MUL
-            STD  TEMP_RESULT
+        ; Maximum 3 digits
+        LDAA INPUT_COUNT
+        CMPA #3
+        BHS READ_FIRST
 
-            ; Convert tens * 10
-            LDAA TENS1
-            LDAB #10
-            MUL
-            ADDD TEMP_RESULT
-            STD  TEMP_RESULT
+        ; Display digit
+        JSR putchar
 
-            ; Add ones digit
-            CLRA
-            LDAB ONES1
-            ADDD TEMP_RESULT
-            STD  NUM1
+        ; Convert ASCII to number
+        SUBB #'0'
 
-            RTS
+        LDAA INPUT_COUNT
+        CMPA #0
+        BEQ FIRST_STORE_H
+        CMPA #1
+        BEQ FIRST_STORE_T
 
-FIRST_INVALID:
-            LDD  #INVALID_NUM_MSG
-            JSR  printf
-            LDD  #NUM1_PROMPT
-            JSR  printf
-            BRA  READ_FIRST
+        STAB ONES1
+        BRA FIRST_NEXT
+
+FIRST_STORE_H:
+        STAB HUNDREDS1
+        BRA FIRST_NEXT
+
+FIRST_STORE_T:
+        STAB TENS1
+
+FIRST_NEXT:
+        INC INPUT_COUNT
+        BRA READ_FIRST
+
+;--------------------------------
+; BACKSPACE
+;--------------------------------
+
+FIRST_BACKSPACE:
+        TST INPUT_COUNT
+        BEQ READ_FIRST
+
+        DEC INPUT_COUNT
+
+        LDAB #8
+        JSR putchar
+        LDAB #' '
+        JSR putchar
+        LDAB #8
+        JSR putchar
+
+        LDAA INPUT_COUNT
+        CMPA #0
+        BEQ FIRST_CLEAR_H
+        CMPA #1
+        BEQ FIRST_CLEAR_T
+
+        CLR ONES1
+        BRA READ_FIRST
+
+FIRST_CLEAR_H:
+        CLR HUNDREDS1
+        BRA READ_FIRST
+
+FIRST_CLEAR_T:
+        CLR TENS1
+        BRA READ_FIRST
+
+;--------------------------------
+; ENTER: CONVERT TO NUMBER
+;--------------------------------
+
+FIRST_ENTER:
+        TST INPUT_COUNT
+        BEQ READ_FIRST
+
+        LDAA INPUT_COUNT
+        CMPA #1
+        BEQ FIRST_ONE_DIGIT
+        CMPA #2
+        BEQ FIRST_TWO_DIGITS
+
+        ; Three digits
+        LDAA HUNDREDS1
+        LDAB #100
+        MUL
+        STD TEMP_RESULT
+
+        LDAA TENS1
+        LDAB #10
+        MUL
+        ADDD TEMP_RESULT
+        STD TEMP_RESULT
+
+        CLRA
+        LDAB ONES1
+        ADDD TEMP_RESULT
+        STD NUM1
+        RTS
+
+FIRST_ONE_DIGIT:
+        CLRA
+        LDAB HUNDREDS1
+        STD NUM1
+        RTS
+
+FIRST_TWO_DIGITS:
+        LDAA HUNDREDS1
+        LDAB #10
+        MUL
+        STD TEMP_RESULT
+
+        CLRA
+        LDAB TENS1
+        ADDD TEMP_RESULT
+        STD NUM1
+        RTS
+
 
 ;====================================================
-; GET SECOND NUMBER (000-999)
+; GET SECOND NUMBER (1-3 DIGITS)
+; Supports Enter and Backspace
 ;====================================================
 
 GET_NUM2:
+        CLR HUNDREDS2
+        CLR TENS2
+        CLR ONES2
+        CLR INPUT_COUNT
+
 READ_SECOND:
+        JSR getchar
 
-            ; Read hundreds digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  SECOND_INVALID
-            CMPB #'9'
-            BHI  SECOND_INVALID
-            SUBB #'0'
-            STAB HUNDREDS2
+        ; Check for Enter
+        CMPB #13
+        BEQ SECOND_ENTER
+        CMPB #10
+        BEQ SECOND_ENTER
 
-            ; Read tens digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  SECOND_INVALID
-            CMPB #'9'
-            BHI  SECOND_INVALID
-            SUBB #'0'
-            STAB TENS2
+        ; Check for Backspace
+        CMPB #8
+        BEQ SECOND_BACKSPACE
+        CMPB #127
+        BEQ SECOND_BACKSPACE
 
-            ; Read ones digit
-            JSR  getchar
-            JSR  putchar
-            CMPB #'0'
-            BLO  SECOND_INVALID
-            CMPB #'9'
-            BHI  SECOND_INVALID
-            SUBB #'0'
-            STAB ONES2
+        ; Check for valid digit
+        CMPB #'0'
+        BLO READ_SECOND
+        CMPB #'9'
+        BHI READ_SECOND
 
-            ; Convert hundreds * 100
-            LDAA HUNDREDS2
-            LDAB #100
-            MUL
-            STD  TEMP_RESULT
+        ; Maximum 3 digits
+        LDAA INPUT_COUNT
+        CMPA #3
+        BHS READ_SECOND
 
-            ; Convert tens * 10
-            LDAA TENS2
-            LDAB #10
-            MUL
-            ADDD TEMP_RESULT
-            STD  TEMP_RESULT
+        ; Display digit
+        JSR putchar
 
-            ; Add ones digit
-            CLRA
-            LDAB ONES2
-            ADDD TEMP_RESULT
-            STD  NUM2
+        ; Convert ASCII to number
+        SUBB #'0'
 
-            RTS
+        LDAA INPUT_COUNT
+        CMPA #0
+        BEQ SECOND_STORE_H
+        CMPA #1
+        BEQ SECOND_STORE_T
 
-SECOND_INVALID:
-            LDD  #INVALID_NUM_MSG
-            JSR  printf
-            LDD  #NUM2_PROMPT
-            JSR  printf
-            BRA  READ_SECOND
+        STAB ONES2
+        BRA SECOND_NEXT
+
+SECOND_STORE_H:
+        STAB HUNDREDS2
+        BRA SECOND_NEXT
+
+SECOND_STORE_T:
+        STAB TENS2
+
+SECOND_NEXT:
+        INC INPUT_COUNT
+        BRA READ_SECOND
+
+;--------------------------------
+; BACKSPACE
+;--------------------------------
+
+SECOND_BACKSPACE:
+        TST INPUT_COUNT
+        BEQ READ_SECOND
+
+        DEC INPUT_COUNT
+
+        LDAB #8
+        JSR putchar
+        LDAB #' '
+        JSR putchar
+        LDAB #8
+        JSR putchar
+
+        LDAA INPUT_COUNT
+        CMPA #0
+        BEQ SECOND_CLEAR_H
+        CMPA #1
+        BEQ SECOND_CLEAR_T
+
+        CLR ONES2
+        BRA READ_SECOND
+
+SECOND_CLEAR_H:
+        CLR HUNDREDS2
+        BRA READ_SECOND
+
+SECOND_CLEAR_T:
+        CLR TENS2
+        BRA READ_SECOND
+
+;--------------------------------
+; ENTER: CONVERT TO NUMBER
+;--------------------------------
+
+SECOND_ENTER:
+        TST INPUT_COUNT
+        BEQ READ_SECOND
+
+        LDAA INPUT_COUNT
+        CMPA #1
+        BEQ SECOND_ONE_DIGIT
+        CMPA #2
+        BEQ SECOND_TWO_DIGITS
+
+        ; Three digits
+        LDAA HUNDREDS2
+        LDAB #100
+        MUL
+        STD TEMP_RESULT
+
+        LDAA TENS2
+        LDAB #10
+        MUL
+        ADDD TEMP_RESULT
+        STD TEMP_RESULT
+
+        CLRA
+        LDAB ONES2
+        ADDD TEMP_RESULT
+        STD NUM2
+        RTS
+
+SECOND_ONE_DIGIT:
+        CLRA
+        LDAB HUNDREDS2
+        STD NUM2
+        RTS
+
+SECOND_TWO_DIGITS:
+        LDAA HUNDREDS2
+        LDAB #10
+        MUL
+        STD TEMP_RESULT
+
+        CLRA
+        LDAB TENS2
+        ADDD TEMP_RESULT
+        STD NUM2
+        RTS
+
+
 
 ;====================================================
 ; GET OPERATION
+; Supports Enter and Backspace
 ;====================================================
 
 GET_OPERATION:
-            JSR  getchar
-            JSR  putchar
-            RTS
+        CLR OPERATION
+
+READ_OPERATION:
+        JSR getchar
+
+        ; Check for Enter
+        CMPB #13
+        BEQ OP_ENTER
+        CMPB #10
+        BEQ OP_ENTER
+
+        ; Check for Backspace
+        CMPB #8
+        BEQ OP_BACKSPACE
+        CMPB #127
+        BEQ OP_BACKSPACE
+
+        ; Check for valid operation
+        CMPB #'+'
+        BEQ OP_VALID
+
+        CMPB #'-'
+        BEQ OP_VALID
+
+        CMPB #'*'
+        BEQ OP_VALID
+
+        CMPB #'/'
+        BEQ OP_VALID
+
+        ; Ignore invalid characters
+        BRA READ_OPERATION
+
+OP_VALID:
+        ; Only allow one operation
+        TST OPERATION
+        BNE READ_OPERATION
+
+        STAB OPERATION
+        JSR putchar
+        BRA READ_OPERATION
+
+OP_BACKSPACE:
+        ; Nothing to erase
+        TST OPERATION
+        BEQ READ_OPERATION
+
+        CLR OPERATION
+
+        ; Erase character from terminal
+        LDAB #8
+        JSR putchar
+        LDAB #' '
+        JSR putchar
+        LDAB #8
+        JSR putchar
+
+        BRA READ_OPERATION
+
+OP_ENTER:
+        ; Require an operation
+        TST OPERATION
+        BEQ READ_OPERATION
+
+        LDAB OPERATION
+        RTS
+
 
 ;====================================================
 ; ADDITION
@@ -480,81 +714,121 @@ DIV_NUM:
             STX  RESULT     ; Store quotient for display
 
             RTS
+
 ;====================================================
-; DISPLAY RESULT
+; DISPLAY COMPLETE CALCULATION
 ;====================================================
 
 DISPLAY_RESULT:
-            LDD  #RESULT_MSG
-            JSR  printf
-            
-            LDAA OPERATION
-            CMPA #'*'
-            BEQ  DISPLAY_MUL
 
-            TST  NEGATIVE_FLAG
-            BEQ  DISPLAY_POSITIVE
+        ; Print calculation heading
+        LDD #CALC_MSG
+        JSR printf
 
-            LDAB #'-'
-            JSR  putchar
+        ; Print first number
+        LDD NUM1
+        JSR DISPLAY_UNSIGNED
 
-DISPLAY_POSITIVE:
-            LDD  RESULT
-            STD  TEMP_RESULT
+        ; Print spaces around operator
+        LDAB #' '
+        JSR putchar
 
-            CLR  DIGIT_COUNT
+        ; Print operation
+        LDAB OPERATION
+        JSR putchar
 
-CONVERT_LOOP:
-            LDD  TEMP_RESULT
-            LDX  #10
-            IDIV
+        LDAB #' '
+        JSR putchar
 
-            ADDB #'0'
-            PSHB
-            INC  DIGIT_COUNT
+        ; Print second number
+        LDD NUM2
+        JSR DISPLAY_UNSIGNED
 
-            STX  TEMP_RESULT
-            CPX  #0
-            BNE  CONVERT_LOOP
+        ; Print equals sign
+        LDAB #' '
+        JSR putchar
 
-PRINT_LOOP:
-            PULB
-            JSR  putchar
-            DEC  DIGIT_COUNT
-            BNE  PRINT_LOOP
+        LDAB #'='
+        JSR putchar
 
-            LDAA OPERATION
-            CMPA #'/'
-            BNE  RESULT_DONE
+        LDAB #' '
+        JSR putchar
 
-            LDD  #REMAINDER_MSG
-            JSR  printf
+        ; Check for multiplication
+        LDAA OPERATION
+        CMPA #'*'
+        BEQ DISPLAY_MUL_RESULT
 
-            LDD  REMAINDER
-            STD  TEMP_RESULT
+        ; Check for negative result
+        TST NEGATIVE_FLAG
+        BEQ DISPLAY_NORMAL_RESULT
 
-            CLR  DIGIT_COUNT
+        LDAB #'-'
+        JSR putchar
 
-REM_CONVERT:
-            LDD  TEMP_RESULT
-            LDX  #10
-            IDIV
+DISPLAY_NORMAL_RESULT:
 
-            ADDB #'0'
-            PSHB
-            INC  DIGIT_COUNT
+        ; Print result
+        LDD RESULT
+        JSR DISPLAY_UNSIGNED
 
-            STX  TEMP_RESULT
-            CPX  #0
-            BNE  REM_CONVERT
-REM_PRINT:
-            PULB
-            JSR  putchar
-            DEC  DIGIT_COUNT
-            BNE  REM_PRINT
+        ; Check whether division was selected
+        LDAA OPERATION
+        CMPA #'/'
+        BNE DISPLAY_DONE
 
-RESULT_DONE:
-            RTS
+        ; Print remainder label
+        LDD #REMAINDER_MSG
+        JSR printf
+
+        ; Print remainder
+        LDD REMAINDER
+        JSR DISPLAY_UNSIGNED
+
+DISPLAY_DONE:
+        RTS
+
+DISPLAY_MUL_RESULT:
+        JSR DISPLAY_MUL
+        RTS
+
+
+;====================================================
+; DISPLAY UNSIGNED 16-BIT NUMBER IN DECIMAL
+; Input: D
+;====================================================
+
+DISPLAY_UNSIGNED:
+
+        STD TEMP_RESULT
+        CLR DIGIT_COUNT
+
+DISPLAY_NUM_CONVERT:
+
+        LDD TEMP_RESULT
+        LDX #10
+        IDIV
+
+        ADDB #'0'
+        PSHB
+
+        INC DIGIT_COUNT
+
+        STX TEMP_RESULT
+
+        CPX #0
+        BNE DISPLAY_NUM_CONVERT
+
+DISPLAY_NUM_PRINT:
+
+        PULB
+        JSR putchar
+
+        DEC DIGIT_COUNT
+        BNE DISPLAY_NUM_PRINT
+
+        RTS
+
 
 ;====================================================
 ; DISPLAY 32-BIT MULTIPLICATION RESULT
