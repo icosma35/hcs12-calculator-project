@@ -1,6 +1,6 @@
 
 ;*****************************************************************
-;* Lab1.ASM
+;* Final Project
 ;* Two-Digit Calculator - HCS12 / CodeWarrior
 ;* Integrated Team Project
 ;*****************************************************************
@@ -28,6 +28,17 @@ OPERATION     DS.B 1    ; Selected operation
 RESULT        DS.W 1    ; 16-bit result
 QUOTIENT      DS.W 1    ; Division quotient
 REMAINDER     DS.W 1    ; Division remainder
+
+; Decimal division variables
+DIVISOR       DS.W 1
+DIV_REMAIN    DS.W 1
+
+DECIMAL_1     DS.B 1
+DECIMAL_2     DS.B 1
+DECIMAL_3     DS.B 1
+DECIMAL_4     DS.B 1
+DECIMAL_5     DS.B 1
+
 MUL_RESULT    DS.W 2    ; 32-bit multiplication result
 MUL_WORK      DS.W 2    ; Temporary 32-bit conversion value
 MUL_REMAINDER DS.B 1    ; Remainder during decimal conversion
@@ -113,6 +124,14 @@ CALC_MSG:
 
 REMAINDER_MSG:
             DC.B " Remainder: ",0
+            
+QUOTIENT_MSG:
+        DC.B 13,10
+        DC.B "Integer Quotient: ",0
+
+DIV_REMAINDER_MSG:
+        DC.B 13,10
+        DC.B "Integer Remainder: ",0
 
 REPEAT_PROMPT:
             DC.B 13,10
@@ -194,12 +213,13 @@ DO_MUL:
             JMP  SHOW_RESULT
 
 DO_DIV:
-            LDD  NUM2
-            CPD  #0
-            BEQ  DIV_ERROR
+        LDD NUM2
+        CPD #0
+        BEQ DIV_ERROR
 
-            JSR  DIV_NUM
-            JMP  SHOW_RESULT
+        JSR DIV_NUM
+        JSR CALCULATE_DECIMALS
+        JMP SHOW_RESULT
 
 DIV_ERROR:
             LDD  #DIV_ZERO_MSG
@@ -701,19 +721,173 @@ MUL_NUM:
 ;====================================================
 
 DIV_NUM:
-            CLR  NEGATIVE_FLAG
+        CLR NEGATIVE_FLAG
 
-            LDX  NUM2       ; Load divisor into X
-            LDD  NUM1       ; Load dividend into D
+        LDX NUM2
+        STX DIVISOR
 
-            IDIV             ; D / X
+        LDD NUM1
 
-            STX  QUOTIENT   ; Store quotient
-            STD  REMAINDER  ; Store remainder
+        IDIV
 
-            STX  RESULT     ; Store quotient for display
+        STX QUOTIENT
+        STD REMAINDER
 
-            RTS
+        STX RESULT
+
+        RTS
+ 
+;====================================================
+; CALCULATE FOUR DECIMAL PLACES
+;====================================================
+
+CALCULATE_DECIMALS:
+
+        ; Start with the original division remainder
+        LDD REMAINDER
+        STD DIV_REMAIN
+
+        ;--------------------------------
+        ; DECIMAL DIGIT 1
+        ;--------------------------------
+
+        LDD DIV_REMAIN
+        ASLD
+        STD TEMP_RESULT
+        ASLD
+        ASLD
+        ADDD TEMP_RESULT
+
+        LDX DIVISOR
+        IDIV
+
+        STD DIV_REMAIN
+        STX TEMP_RESULT
+        LDAA TEMP_RESULT+1
+        STAA DECIMAL_1
+
+        ;--------------------------------
+        ; DECIMAL DIGIT 2
+        ;--------------------------------
+
+        LDD DIV_REMAIN
+        ASLD
+        STD TEMP_RESULT
+        ASLD
+        ASLD
+        ADDD TEMP_RESULT
+
+        LDX DIVISOR
+        IDIV
+
+        STD DIV_REMAIN
+        STX TEMP_RESULT
+        LDAA TEMP_RESULT+1
+        STAA DECIMAL_2
+
+        ;--------------------------------
+        ; DECIMAL DIGIT 3
+        ;--------------------------------
+
+        LDD DIV_REMAIN
+        ASLD
+        STD TEMP_RESULT
+        ASLD
+        ASLD
+        ADDD TEMP_RESULT
+
+        LDX DIVISOR
+        IDIV
+
+        STD DIV_REMAIN
+        STX TEMP_RESULT
+        LDAA TEMP_RESULT+1
+        STAA DECIMAL_3
+
+        ;--------------------------------
+        ; DECIMAL DIGIT 4
+        ;--------------------------------
+
+        LDD DIV_REMAIN
+        ASLD
+        STD TEMP_RESULT
+        ASLD
+        ASLD
+        ADDD TEMP_RESULT
+
+        LDX DIVISOR
+        IDIV
+
+        STD DIV_REMAIN
+        STX TEMP_RESULT
+        LDAA TEMP_RESULT+1
+        STAA DECIMAL_4
+
+        ;--------------------------------
+        ; DECIMAL DIGIT 5 (ROUNDING)
+        ;--------------------------------
+
+        LDD DIV_REMAIN
+        ASLD
+        STD TEMP_RESULT
+        ASLD
+        ASLD
+        ADDD TEMP_RESULT
+
+        LDX DIVISOR
+        IDIV
+
+        STX TEMP_RESULT
+        LDAA TEMP_RESULT+1
+        STAA DECIMAL_5
+
+        ;--------------------------------
+        ; ROUND TO FOUR DECIMAL PLACES
+        ;--------------------------------
+
+        LDAA DECIMAL_5
+        CMPA #5
+        BLO DECIMAL_DONE
+
+        ; Round fourth digit upward
+        INC DECIMAL_4
+
+        LDAA DECIMAL_4
+        CMPA #10
+        BLO DECIMAL_DONE
+
+        ; Carry into third digit
+        CLR DECIMAL_4
+        INC DECIMAL_3
+
+        LDAA DECIMAL_3
+        CMPA #10
+        BLO DECIMAL_DONE
+
+        ; Carry into second digit
+        CLR DECIMAL_3
+        INC DECIMAL_2
+
+        LDAA DECIMAL_2
+        CMPA #10
+        BLO DECIMAL_DONE
+
+        ; Carry into first digit
+        CLR DECIMAL_2
+        INC DECIMAL_1
+
+        LDAA DECIMAL_1
+        CMPA #10
+        BLO DECIMAL_DONE
+
+        ; Carry into whole number
+        CLR DECIMAL_1
+        LDD RESULT
+        ADDD #1
+        STD RESULT
+
+DECIMAL_DONE:
+        RTS
 
 ;====================================================
 ; DISPLAY COMPLETE CALCULATION
@@ -758,6 +932,11 @@ DISPLAY_RESULT:
         LDAA OPERATION
         CMPA #'*'
         BEQ DISPLAY_MUL_RESULT
+        
+        ; Check for division
+        LDAA OPERATION
+        CMPA #'/'
+        BEQ DISPLAY_DIV_RESULT
 
         ; Check for negative result
         TST NEGATIVE_FLAG
@@ -790,6 +969,56 @@ DISPLAY_DONE:
 
 DISPLAY_MUL_RESULT:
         JSR DISPLAY_MUL
+        RTS
+        
+;====================================================
+; DISPLAY DIVISION RESULT
+;====================================================
+
+DISPLAY_DIV_RESULT:
+
+        ; Display whole-number portion
+        LDD RESULT
+        JSR DISPLAY_UNSIGNED
+
+        ; Display decimal point
+        LDAB #'.'
+        JSR putchar
+
+        ; Display decimal digit 1
+        LDAB DECIMAL_1
+        ADDB #'0'
+        JSR putchar
+
+        ; Display decimal digit 2
+        LDAB DECIMAL_2
+        ADDB #'0'
+        JSR putchar
+
+        ; Display decimal digit 3
+        LDAB DECIMAL_3
+        ADDB #'0'
+        JSR putchar
+
+        ; Display decimal digit 4
+        LDAB DECIMAL_4
+        ADDB #'0'
+        JSR putchar
+
+        ; Display integer quotient
+        LDD #QUOTIENT_MSG
+        JSR printf
+
+        LDD QUOTIENT
+        JSR DISPLAY_UNSIGNED
+
+        ; Display integer remainder
+        LDD #DIV_REMAINDER_MSG
+        JSR printf
+
+        LDD REMAINDER
+        JSR DISPLAY_UNSIGNED
+
         RTS
 
 
